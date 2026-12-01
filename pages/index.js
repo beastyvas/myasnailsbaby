@@ -8,6 +8,7 @@ import { loadStripe } from "@stripe/stripe-js";
 import { v4 as uuidv4 } from "uuid";
 import "react-calendar/dist/Calendar.css";
 import Link from "next/link";
+import Image from "next/image";
 import dynamic from "next/dynamic";
 import Seo from "@/components/Seo";
 import NailGallery from "@/components/NailGallery";
@@ -19,6 +20,7 @@ import { BOOKABLE_SERVICES, PEDI_FRENCH_CENTS, formatPrice, hasQuote, isLengthPr
 import { CLIENT_CANCEL_ENABLED, PUBLIC_GALLERY_ENABLED } from "@/utils/features";
 import { MOVE_DATE, NEW_STUDIO, OLD_STUDIO, mapEmbedUrl, studioFor } from "@/utils/location";
 import Logo from "@/components/Logo";
+import { trackEvent } from "@/utils/analytics";
 
 const Calendar = dynamic(() => import("react-calendar"), { ssr: false });
 const getStripe = () => loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY);
@@ -93,6 +95,15 @@ export default function Home({ gallery = [], today = "" }) {
   const [pedicureType, setPedicureType] = useState("");
   const [pediFrench, setPediFrench] = useState(false);
   const [step, setStep] = useState(1);
+  // Funnel analytics: count each step the first time a visitor reaches it,
+  // so going back and forth doesn't inflate the numbers.
+  const maxStepRef = useRef(1);
+  useEffect(() => {
+    if (step > maxStepRef.current) {
+      maxStepRef.current = step;
+      trackEvent("booking_step", { step: ["Service", "Date", "Details"][step - 1] });
+    }
+  }, [step]);
   const [artLevel, setArtLevel] = useState("");
   const [nailLength, setNailLength] = useState("");
   const [inspoPaths, setInspoPaths] = useState([]);
@@ -270,11 +281,13 @@ export default function Home({ gallery = [], today = "" }) {
       const stripeJson = await stripeRes.json();
       if (!stripeRes.ok) throw new Error(stripeJson.error || "Stripe checkout failed");
 
+      trackEvent("booking_submitted", { service, pedicure: pedicure === "yes" ? "yes" : "no" });
       toast.success("Booking confirmed! Redirecting to payment...", { duration: 2000, position: "bottom-center" });
       confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
       window.location.href = stripeJson.url;
     } catch (err) {
       console.error("Error during booking:", err.message);
+      trackEvent("booking_error");
       toast.error("Something went wrong. Please try again.");
     } finally {
       setIsSubmitting(false);
@@ -387,11 +400,18 @@ export default function Home({ gallery = [], today = "" }) {
               }}
             >
               <div style={{ background: "#fff", borderRadius: "50%", padding: "3px" }}>
-                <img
+                {/* next/image: the fallback PNG is 1.1 MB and uploads can be
+                    larger; this serves a ~208px WebP/AVIF instead. priority
+                    because it's the first thing on screen. */}
+                <Image
                   src={profilePicUrl
                     ? `https://ywpyfrothdaademzkpnl.supabase.co/storage/v1/object/public/gallery/${profilePicUrl}`
                     : "/images/mya.png"}
                   alt="Mya - Las Vegas Nail Artist"
+                  width={208}
+                  height={208}
+                  sizes="(min-width: 640px) 208px, 176px"
+                  priority
                   className="w-44 h-44 sm:w-52 sm:h-52 object-cover block"
                   style={{ borderRadius: "50%" }}
                 />
@@ -413,7 +433,7 @@ export default function Home({ gallery = [], today = "" }) {
                 BOOK AN APPOINTMENT
               </a>
               <a
-                href="https://instagram.com/myasnailsbaby"
+                href="https://instagram.com/myasnailsbaby" onClick={() => trackEvent("instagram_click", { location: "hero" })}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center border border-stone-300 text-stone-700 hover:border-stone-900 hover:text-stone-900 px-8 py-3 font-medium text-sm tracking-wide transition"
@@ -937,7 +957,7 @@ export default function Home({ gallery = [], today = "" }) {
         <section className="py-14 text-center border-b border-stone-200">
           <p className="text-stone-500 text-sm uppercase tracking-widest mb-2">Thank you for booking with me</p>
           <h3 className="text-5xl text-stone-900 mb-3" style={scriptHeading}>Tag me in your nailfies!</h3>
-          <a href="https://instagram.com/myasnailsbaby" target="_blank" rel="noopener noreferrer"
+          <a href="https://instagram.com/myasnailsbaby" onClick={() => trackEvent("instagram_click", { location: "tag_me" })} target="_blank" rel="noopener noreferrer"
             className="inline-block border border-stone-300 text-stone-700 hover:border-stone-900 hover:text-stone-900 px-6 py-2 text-sm font-medium transition mt-2">
             @myasnailsbaby
           </a>
@@ -971,7 +991,7 @@ export default function Home({ gallery = [], today = "" }) {
                 <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider">Contact</p>
               </div>
               <div className="space-y-3 text-sm">
-                <a href="tel:7029818428" className="flex items-center gap-2.5 text-stone-700 hover:text-rose-800 transition contact-icon group">
+                <a href="tel:7029818428" onClick={() => trackEvent("call_click")} className="flex items-center gap-2.5 text-stone-700 hover:text-rose-800 transition contact-icon group">
                   <svg className="w-3.5 h-3.5 text-stone-400 group-hover:text-rose-800 transition flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 6.338c0 10.43 8.476 18.9 18.9 18.9.945 0 1.85-.693 1.85-1.64V16.81a1.5 1.5 0 0 0-1.195-1.47l-4.434-.883a1.5 1.5 0 0 0-1.537.677l-.93 1.544a.375.375 0 0 1-.437.163 13.526 13.526 0 0 1-7.516-7.516.375.375 0 0 1 .164-.437l1.544-.93a1.5 1.5 0 0 0 .678-1.537l-.883-4.434A1.5 1.5 0 0 0 7.63 2.25H3.977c-.946 0-1.728.846-1.728 1.838v2.25z"/>
                   </svg>
@@ -983,7 +1003,7 @@ export default function Home({ gallery = [], today = "" }) {
                   </svg>
                   myasnailsbaby@gmail.com
                 </a>
-                <a href="https://instagram.com/myasnailsbaby" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 text-stone-700 hover:text-rose-800 transition contact-icon group">
+                <a href="https://instagram.com/myasnailsbaby" onClick={() => trackEvent("instagram_click", { location: "contact" })} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 text-stone-700 hover:text-rose-800 transition contact-icon group">
                   <svg className="w-3.5 h-3.5 text-stone-400 group-hover:text-rose-800 transition flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M7.75 2C4.574 2 2 4.574 2 7.75v8.5C2 19.426 4.574 22 7.75 22h8.5C19.426 22 22 19.426 22 16.25v-8.5C22 4.574 19.426 2 16.25 2h-8.5zm0 1.5h8.5A5.25 5.25 0 0 1 21.5 8.75v6.5A5.25 5.25 0 0 1 16.25 20.5h-8.5A5.25 5.25 0 0 1 2.5 15.25v-6.5A5.25 5.25 0 0 1 7.75 3.5zM12 7.25A4.75 4.75 0 1 0 16.75 12 4.75 4.75 0 0 0 12 7.25zM12 8.75a3.25 3.25 0 1 1-3.25 3.25A3.25 3.25 0 0 1 12 8.75zm5.75-.5a1.25 1.25 0 1 1-1.25-1.25 1.25 1.25 0 0 1 1.25 1.25z"/>
                   </svg>

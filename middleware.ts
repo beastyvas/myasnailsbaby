@@ -41,10 +41,6 @@ export async function middleware(req: NextRequest) {
   const url = req.nextUrl;
   const isProtected = url.pathname.startsWith('/dashboard');
 
-  // Debug headers to verify behavior in the Network panel
-  res.headers.set('x-mw', 'hit');              // proves middleware ran
-  res.headers.set('x-mw-session', user ? '1' : '0'); // what middleware thinks
-
   if (isProtected && !user) {
     const loginUrl = url.clone();
     loginUrl.pathname = '/login';

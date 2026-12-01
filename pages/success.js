@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Seo from "@/components/Seo";
 import { studioAddressFor } from "@/utils/location";
+import { trackEvent } from "@/utils/analytics";
 
 export default function SuccessPage() {
   const router = useRouter();
@@ -54,6 +55,8 @@ export default function SuccessPage() {
           localStorage.setItem(`confirmed_${session_id}`, "true");
           const stripeRes = await fetch(`/api/get-session-details?session_id=${session_id}`);
           const stripeData = await stripeRes.json();
+          // Counted once: a refresh takes the alreadyConfirmed branch above.
+          trackEvent("booking_paid", { service: stripeData.metadata?.service || "unknown" });
           if (stripeData.metadata) {
             const md = stripeData.metadata;
             const details = {

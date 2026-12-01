@@ -90,7 +90,7 @@ for (const page of PUBLIC_PAGES) {
   const gal = read("components/NailGallery.jsx");
   ok("gallery takes items as a prop", /function NailGallery\(\{\s*items/.test(gal));
   ok("gallery does not fetch its own data", !/from\("gallery"\)/.test(gal));
-  ok("every gallery image has an alt", !/<img(?![^>]*\balt=)/.test(gal));
+  ok("every gallery image has an alt", !/<(?:img|Image)(?![^>]*\balt=)/.test(gal));
   ok("gallery images lazy-load", /loading="lazy"/.test(gal));
   ok("gallery renders nothing when empty", /if \(!items\.length\) return null/.test(gal));
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { galleryUrl } from "@/utils/storage";
 
 /**
@@ -18,6 +19,8 @@ import { galleryUrl } from "@/utils/storage";
  *
  * `items` is [{ image_url, caption }].
  */
+const isSupabaseUrl = (url) => /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\//.test(url);
+
 export default function NailGallery({ items = [], heading = "Recent Sets" }) {
   const [selected, setSelected] = useState(null);
 
@@ -58,13 +61,22 @@ export default function NailGallery({ items = [], heading = "Recent Sets" }) {
               className="block w-full border border-stone-200 hover:border-stone-900 transition group"
               aria-label={`View larger: ${altFor(item)}`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={galleryUrl(item.image_url)}
-                alt={altFor(item)}
-                loading="lazy"
-                className="w-full aspect-square object-cover group-hover:opacity-90 transition"
-              />
+              {/* next/image so phones get a small WebP/AVIF thumbnail rather
+                  than the full-size upload. The lightbox below keeps the
+                  original. */}
+              <span className="relative block w-full aspect-square">
+                <Image
+                  src={galleryUrl(item.image_url)}
+                  alt={altFor(item)}
+                  fill
+                  loading="lazy"
+                  // A pasted-in URL from another host isn't on the allow-list
+                  // in next.config.js; show it as-is rather than erroring.
+                  unoptimized={!isSupabaseUrl(galleryUrl(item.image_url))}
+                  sizes="(min-width: 640px) 33vw, 50vw"
+                  className="object-cover group-hover:opacity-90 transition"
+                />
+              </span>
             </button>
             {item.caption?.trim() && (
               <figcaption className="text-xs text-stone-500 mt-1.5 text-center">
