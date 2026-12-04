@@ -260,7 +260,7 @@ export default function ReschedulePage() {
 
       <div className="max-w-lg mx-auto px-6 py-12">
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-stone-900 mb-1" style={{ fontFamily: "Georgia, serif" }}>Reschedule</h1>
+          <h1 className="text-4xl font-bold text-stone-900 mb-1" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>Reschedule</h1>
           <p className="text-stone-500 text-sm">Update your appointment date or time</p>
         </div>
 
@@ -436,7 +436,7 @@ export default function ReschedulePage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                 </svg>
               </div>
-              <h2 className="text-2xl font-bold text-stone-900 mb-1" style={{ fontFamily: "Georgia, serif" }}>Appointment Rescheduled</h2>
+              <h2 className="text-2xl font-bold text-stone-900 mb-1" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>Appointment Rescheduled</h2>
               <p className="text-stone-500 text-sm">Your new appointment is confirmed</p>
             </div>
 

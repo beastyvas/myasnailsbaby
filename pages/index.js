@@ -296,7 +296,7 @@ export default function Home({ gallery = [], today = "" }) {
 
   const inputCls = "w-full px-4 py-3 border border-stone-300 focus:border-stone-900 focus:outline-none focus:ring-0 transition text-stone-900 placeholder-stone-400 bg-white";
   const selectCls = "w-full px-4 py-3 border border-stone-300 focus:border-stone-900 focus:outline-none focus:ring-0 transition text-stone-900 bg-white";
-  const sectionHeading = { fontFamily: "Georgia, serif" };
+  const sectionHeading = { fontFamily: "'Cormorant Garamond', Georgia, serif" };
   const scriptHeading = { fontFamily: "'Great Vibes', cursive", color: "#1c1917" };
 
   // ── stepped booking form ───────────────────────────────────────────
@@ -516,7 +516,7 @@ export default function Home({ gallery = [], today = "" }) {
           {/* Before Your Appointment */}
           <div className="bg-white border-l-4 border-rose-800 shadow-lg p-8" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.10), 0 1.5px 6px rgba(159,18,57,0.08)" }}>
             <p className="text-xs font-semibold uppercase tracking-widest text-rose-800 mb-1">Please Read</p>
-            <h4 className="text-2xl font-bold text-stone-900 mb-6" style={{ fontFamily: "Georgia, serif" }}>Before Your Appointment</h4>
+            <h4 className="text-2xl font-bold text-stone-900 mb-6" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>Before Your Appointment</h4>
             <div className="grid sm:grid-cols-2 gap-4">
               {[
                 "Avoid picking or cutting cuticles",

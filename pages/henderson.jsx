@@ -21,7 +21,7 @@ import { CONTACT, DEPOSIT_DOLLARS, OPENING_HOURS, SERVICES, absoluteUrl, salonJs
  * doorway page. The suite number stays private (see utils/location.js).
  */
 
-const sectionHeading = { fontFamily: "Georgia, serif" };
+const sectionHeading = { fontFamily: "'Cormorant Garamond', Georgia, serif" };
 
 export async function getStaticProps() {
   return {

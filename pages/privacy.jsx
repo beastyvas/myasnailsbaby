@@ -6,7 +6,7 @@ import { studioFor, studioPostal } from "@/utils/location";
 import { vegasParts } from "@/utils/time";
 import Logo from "@/components/Logo";
 
-const sectionHeading = { fontFamily: "Georgia, serif" };
+const sectionHeading = { fontFamily: "'Cormorant Garamond', Georgia, serif" };
 
 /** Today's Vegas date, so the address switches to the new studio on move
  *  day. Regenerated hourly — the page stays static and fast, and the switch

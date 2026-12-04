@@ -30,7 +30,7 @@ import {
  * down twice.
  */
 
-const sectionHeading = { fontFamily: "Georgia, serif" };
+const sectionHeading = { fontFamily: "'Cormorant Garamond', Georgia, serif" };
 
 const lengthPriced = BOOKABLE_SERVICES.filter((s) => s.lengths);
 const flatPriced = BOOKABLE_SERVICES.filter((s) => s.flat != null);

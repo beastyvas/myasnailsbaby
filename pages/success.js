@@ -118,7 +118,7 @@ export default function SuccessPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                 </svg>
               </div>
-              <h1 className="text-2xl font-bold text-stone-900 mb-1" style={{ fontFamily: "Georgia, serif" }}>
+              <h1 className="text-2xl font-bold text-stone-900 mb-1" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
                 Booking Confirmed
               </h1>
               <p className="text-stone-500 text-sm">Your appointment is locked in</p>

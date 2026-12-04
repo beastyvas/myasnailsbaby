@@ -22,7 +22,7 @@ export default function CancelAppointmentPage() {
           noindex
         />
         <div className="bg-white border border-stone-200 p-8 sm:p-10 max-w-md w-full text-center">
-          <h1 className="text-2xl font-bold text-stone-900 mb-3" style={{ fontFamily: "Georgia, serif" }}>
+          <h1 className="text-2xl font-bold text-stone-900 mb-3" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
             Need to change your appointment?
           </h1>
           <p className="text-stone-600 leading-relaxed mb-6">
@@ -161,7 +161,7 @@ export default function CancelAppointmentPage() {
 
       <div className="max-w-lg mx-auto px-6 py-12">
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-stone-900 mb-1" style={{ fontFamily: "Georgia, serif" }}>
+          <h1 className="text-4xl font-bold text-stone-900 mb-1" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
             Cancel Appointment
           </h1>
           <p className="text-stone-500 text-sm">Cancel your upcoming appointment</p>
@@ -308,7 +308,7 @@ export default function CancelAppointmentPage() {
               </div>
               <h2
                 className="text-2xl font-bold text-stone-900 mb-1"
-                style={{ fontFamily: "Georgia, serif" }}
+                style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
               >
                 Appointment Cancelled
               </h2>
