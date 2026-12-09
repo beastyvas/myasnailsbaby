@@ -13,6 +13,7 @@ import { BOOKABLE_SERVICES, DEPOSIT_CENTS, formatPrice, serviceLabel } from "@/u
 import { EXTRA_TEXTS_ENABLED, GROWTH_ENABLED } from "@/utils/features";
 import { todayVegas } from "@/utils/time";
 import Logo from "@/components/Logo";
+import MoneyTab from "@/components/MoneyTab";
 
 /** How long a past appointment stays on the Appointments tab. */
 const RECENT_DAYS = 14;
@@ -963,6 +964,7 @@ export default function Dashboard() {
     { id: "overview", label: "Overview" },
     { id: "appointments", label: "Appointments" },
     { id: "clients", label: "Clients" },
+    { id: "money", label: "Money" },
     // Reactivate is hidden while the growth switch is off. activeTab always
     // starts at "overview" and isn't persisted, so removing it can't strand
     // anyone on a blank page.
@@ -2037,6 +2039,8 @@ export default function Dashboard() {
         })()}
 
         {/* ── GALLERY ── */}
+        {activeTab === "money" && <MoneyTab bookings={allBookings} />}
+
         {activeTab === "gallery" && (
           <div className="space-y-6">
             <div className="bg-white border border-stone-200 p-6">
