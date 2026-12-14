@@ -448,6 +448,9 @@ export default function Dashboard() {
   const [bookings, setBookings] = useState([]);
   const [recentBookings, setRecentBookings] = useState([]);
   const [editingBooking, setEditingBooking] = useState(null);
+  // Appointment tiles that are opened up to the full card. Everything starts
+  // closed so the list is a quick scan instead of a long scroll.
+  const [openBookingIds, setOpenBookingIds] = useState(new Set());
   const [showNewAppointmentForm, setShowNewAppointmentForm] = useState(false);
   const [bio, setBio] = useState("");
   const [saving, setSaving] = useState(false);
@@ -699,7 +702,9 @@ export default function Dashboard() {
     // minutes after the start time — a 10am set was gone by the time Mya went
     // to check the art at 11.
     const today = todayVegas();
-    const upcoming = all.filter((b) => b.date && b.start_time && b.date >= today);
+    const upcoming = all
+      .filter((b) => b.date && b.start_time && b.date >= today)
+      .sort((a, b) => a.date.localeCompare(b.date) || String(a.start_time).localeCompare(String(b.start_time)));
     setBookings(upcoming);
 
     // The last two weeks, newest first, with the full card. Nothing is
@@ -1131,6 +1136,82 @@ export default function Dashboard() {
     );
   };
 
+  const toggleBookingOpen = (id) => {
+    setOpenBookingIds((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  // "2026-12-15" -> "Tue, Dec 15". Built in UTC so the day never shifts.
+  const shortDate = (ymd) => {
+    const [y, m, d] = String(ymd).split("-").map(Number);
+    if (!y || !m || !d) return ymd;
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
+      weekday: "short", month: "short", day: "numeric", timeZone: "UTC",
+    });
+  };
+
+  // The condensed version of a booking: who, when, what, and what to charge.
+  // Two to a row on a phone. Tapping it opens the full card (art, inspo,
+  // notes, edit, delete, no-show) across the whole row.
+  const renderBookingTile = (booking) => {
+    const open = openBookingIds.has(booking.id) || editingBooking?.id === booking.id;
+    if (open) {
+      return (
+        <div key={booking.id} className="col-span-full">
+          {editingBooking?.id !== booking.id && (
+            <button
+              onClick={() => toggleBookingOpen(booking.id)}
+              className="w-full text-left text-xs font-semibold uppercase tracking-wide text-stone-500 hover:text-stone-900 bg-stone-50 border border-b-0 border-stone-200 px-5 py-2"
+            >
+              ▲ Collapse
+            </button>
+          )}
+          {renderBookingCard(booking)}
+        </div>
+      );
+    }
+    const c = bookingCharge(booking);
+    const isReturning = booking.returning === "yes";
+    const flagged = booking.discount_percent > 0 || booking.credit_applied_cents > 0;
+    const inspoCount = Array.isArray(booking.inspo_urls) ? booking.inspo_urls.length : 0;
+    return (
+      <button
+        key={booking.id}
+        onClick={() => toggleBookingOpen(booking.id)}
+        className={`text-left border p-3 transition-colors hover:border-stone-400 ${flagged ? "border-rose-300 bg-rose-50" : "border-stone-200 bg-white"}`}
+      >
+        <p className="text-sm font-bold text-stone-900 truncate">{booking.name}</p>
+        <p className="text-xs font-semibold text-stone-700 mt-1">{shortDate(booking.date)}</p>
+        <p className="text-xs text-stone-500">{formatTimeRange(booking.start_time, booking.end_time)}</p>
+        {booking.service && booking.service !== "N/A" && (
+          <p className="text-xs text-stone-600 mt-1 truncate">
+            {serviceLabel(booking.service)}
+            {booking.length && booking.length !== "N/A" ? ` · ${booking.length}` : ""}
+          </p>
+        )}
+        {c.priced && (
+          <p className={`text-xs mt-1 font-semibold ${flagged ? "text-rose-900" : "text-stone-900"}`}>
+            {formatPrice(c.dueCents)} due
+          </p>
+        )}
+        <div className="flex flex-wrap gap-1 mt-2">
+          <span className={`text-[10px] font-semibold px-1.5 py-0.5 border ${booking.paid ? "bg-green-50 text-green-800 border-green-200" : "bg-red-50 text-red-800 border-red-200"}`}>
+            {booking.paid ? "PAID" : "UNPAID"}
+          </span>
+          {!isReturning && (
+            <span className="text-[10px] font-semibold px-1.5 py-0.5 border bg-amber-50 text-amber-800 border-amber-200">NEW</span>
+          )}
+          {inspoCount > 0 && (
+            <span className="text-[10px] font-semibold px-1.5 py-0.5 border bg-stone-100 text-stone-600 border-stone-200">{inspoCount} inspo</span>
+          )}
+        </div>
+      </button>
+    );
+  };
+
   const today = todayVegas();
 
   return (
@@ -1398,8 +1479,8 @@ export default function Dashboard() {
               {bookings.length === 0 ? (
                 <p className="text-stone-500 text-sm text-center py-12">No upcoming appointments.</p>
               ) : (
-                <div className="space-y-4">
-                  {bookings.map((booking) => renderBookingCard(booking))}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                  {bookings.map((booking) => renderBookingTile(booking))}
                 </div>
               )}
             </div>
@@ -1411,13 +1492,13 @@ export default function Dashboard() {
                 <SectionHeading>Recent Appointments</SectionHeading>
                 <span className="text-xs font-semibold text-stone-500 bg-stone-100 px-3 py-1">{recentBookings.length} total</span>
               </div>
-              <p className="text-xs text-stone-500 -mt-4 mb-6">Last 2 weeks. Older visits are still under each client in the Clients tab.</p>
+              <p className="text-xs text-stone-500 -mt-4 mb-6">Last 2 weeks, newest first. Tap one to open it. Older visits are still under each client in the Clients tab.</p>
 
               {recentBookings.length === 0 ? (
                 <p className="text-stone-500 text-sm text-center py-12">No appointments in the last 2 weeks.</p>
               ) : (
-                <div className="space-y-4">
-                  {recentBookings.map((booking) => renderBookingCard(booking))}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                  {recentBookings.map((booking) => renderBookingTile(booking))}
                 </div>
               )}
             </div>
