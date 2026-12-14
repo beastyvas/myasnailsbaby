@@ -9,7 +9,7 @@ import { DEFAULT_PERCENT, MAX_PERCENT, MIN_PERCENT, clampPercent } from "@/utils
 import { bookingCharge, shortAgo, summarizeClient } from "@/utils/clientSummary";
 import { feeLabel, noShowFee } from "@/utils/noShow";
 import { normalizePhone } from "@/utils/sms";
-import { BOOKABLE_SERVICES, DEPOSIT_CENTS, formatPrice, serviceLabel } from "@/utils/pricing";
+import { BOOKABLE_SERVICES, DEPOSIT_CENTS, LENGTH_OPTIONS, formatPrice, serviceLabel } from "@/utils/pricing";
 import { EXTRA_TEXTS_ENABLED, GROWTH_ENABLED } from "@/utils/features";
 import { todayVegas } from "@/utils/time";
 import Logo from "@/components/Logo";
@@ -40,6 +40,19 @@ function serviceOptions(current) {
   const base = ["N/A", ...BOOKABLE_SERVICES.map((s) => s.value)];
   return current && !base.includes(current) ? [...base, current] : base;
 }
+
+/**
+ * Length choices for Mya's own forms, from the same list the booking page
+ * and the prices use (Short, Medium, Large, XL, XXL). These dropdowns used
+ * to offer a single "XL/XXL" the booking page no longer has, so a client who
+ * booked XL or XXL had no matching choice and the form showed the wrong
+ * length. Like serviceOptions, an old value is kept so it isn't lost.
+ */
+function lengthOptions(current) {
+  const base = ["", ...LENGTH_OPTIONS];
+  return current && current !== "N/A" && !base.includes(current) ? [...base, current] : base;
+}
+const lengthText = (v) => (v === "Small/Xtra Small" ? "Short / Xtra Short" : v || "N/A");
 
 /** "2h ago" — relative beats a timestamp here, since the only question Mya
  *  has is whether this is still happening. */
@@ -133,7 +146,7 @@ function EditBookingForm({ booking, onSave, onCancel }) {
         <div>
           <label className={labelCls}>Length</label>
           <select value={formData.length} onChange={(e) => setFormData({ ...formData, length: e.target.value })} className={selectCls}>
-            {["","Small/Xtra Small","Medium","Large","XL/XXL"].map(v => <option key={v} value={v}>{v || "N/A"}</option>)}
+            {lengthOptions(formData.length).map(v => <option key={v} value={v}>{lengthText(v)}</option>)}
           </select>
         </div>
 
@@ -314,7 +327,7 @@ function NewAppointmentForm({ onSuccess }) {
         <div>
           <label className={labelCls}>Length</label>
           <select value={formData.length} onChange={(e) => setFormData({ ...formData, length: e.target.value })} className={selectCls}>
-            {["","Small/Xtra Small","Medium","Large","XL/XXL"].map(v => <option key={v} value={v}>{v || "N/A"}</option>)}
+            {lengthOptions(formData.length).map(v => <option key={v} value={v}>{lengthText(v)}</option>)}
           </select>
         </div>
 
