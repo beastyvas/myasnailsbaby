@@ -1172,7 +1172,7 @@ export default function Dashboard() {
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-2">
-                <span className={`text-xs font-semibold px-2.5 py-1 border ${booking.paid ? "bg-green-50 text-green-800 border-green-200" : booking.deposit_waived ? "bg-stone-100 text-stone-600 border-stone-200" : "bg-red-50 text-red-800 border-red-200"}`}>
+                <span className={`text-xs font-semibold px-2.5 py-1 border ${booking.paid ? "bg-green-50 text-green-800 border-green-200" : booking.deposit_waived ? "bg-sky-50 text-sky-800 border-sky-200" : "bg-red-50 text-red-800 border-red-200"}`}>
                   {booking.paid ? "PAID" : booking.deposit_waived ? "NO DEPOSIT NEEDED" : "UNPAID"}
                 </span>
                 <span className={`text-xs font-semibold px-2.5 py-1 border ${isReturning ? "bg-stone-100 text-stone-700 border-stone-200" : "bg-amber-50 text-amber-800 border-amber-200"}`}>
@@ -1273,7 +1273,7 @@ export default function Dashboard() {
           </p>
         )}
         <div className="flex flex-wrap gap-1 mt-2">
-          <span className={`text-[10px] font-semibold px-1.5 py-0.5 border ${booking.paid ? "bg-green-50 text-green-800 border-green-200" : booking.deposit_waived ? "bg-stone-100 text-stone-600 border-stone-200" : "bg-red-50 text-red-800 border-red-200"}`}>
+          <span className={`text-[10px] font-semibold px-1.5 py-0.5 border ${booking.paid ? "bg-green-50 text-green-800 border-green-200" : booking.deposit_waived ? "bg-sky-50 text-sky-800 border-sky-200" : "bg-red-50 text-red-800 border-red-200"}`}>
             {booking.paid ? "PAID" : booking.deposit_waived ? "NO DEPOSIT" : "UNPAID"}
           </span>
           {!isReturning && (
@@ -1796,7 +1796,7 @@ export default function Dashboard() {
                                 )}
                               </div>
                               <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                                <span className={`text-xs font-semibold px-2 py-0.5 border ${b.paid ? "bg-green-50 text-green-800 border-green-200" : "bg-stone-100 text-stone-500 border-stone-200"}`}>
+                                <span className={`text-xs font-semibold px-2 py-0.5 border ${b.paid ? "bg-green-50 text-green-800 border-green-200" : b.deposit_waived ? "bg-sky-50 text-sky-800 border-sky-200" : "bg-stone-100 text-stone-500 border-stone-200"}`}>
                                   {b.paid ? "Deposit paid" : b.deposit_waived ? "Deposit not required" : "No deposit"}
                                 </span>
                                 {/* What this visit was worth. The history had
