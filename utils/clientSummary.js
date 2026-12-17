@@ -23,11 +23,14 @@ import { chairTotal } from "./credits.js";
  * understated what she was owed on every one of them.
  *
  * @returns {{ listCents:number, dueCents:number, creditUsed:number,
- *             depositPaid:boolean, priced:boolean }}
+ *             depositPaid:boolean, depositWaived:boolean, priced:boolean }}
  */
 export function bookingCharge(booking = {}) {
   const priced = Number.isFinite(Number(booking.quoted_cents)) && Number(booking.quoted_cents) > 0;
   const depositPaid = !!booking.paid;
+  // Mya rebooked them at the chair, so no deposit was ever asked for. Same
+  // money as "unpaid" (nothing comes off), but it isn't something owed.
+  const depositWaived = !depositPaid && !!booking.deposit_waived;
 
   const t = chairTotal({
     quotedCents: priced ? Number(booking.quoted_cents) : 0,
@@ -41,6 +44,7 @@ export function bookingCharge(booking = {}) {
     dueCents: t.dueCents,
     creditUsed: t.creditUsed,
     depositPaid,
+    depositWaived,
     // A booking made before quoted_cents existed, or one whose selections
     // couldn't be priced. Callers must show nothing rather than "$0".
     priced,

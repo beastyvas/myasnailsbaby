@@ -107,7 +107,7 @@ from unnest(array[
   'name', 'instagram', 'phone', 'email', 'service', 'art_level', 'length',
   'date', 'start_time', 'end_time', 'notes', 'soakoff', 'returning',
   'duration', 'referral', 'pedicure', 'pedicure_type', 'booking_nails',
-  'spa_pedi', 'quoted_cents', 'paid', 'confirmed', 'session_id',
+  'spa_pedi', 'quoted_cents', 'deposit_waived', 'paid', 'confirmed', 'session_id',
   'stripe_customer_id', 'stripe_payment_method_id',
   -- read by the hourly automations
   'no_show', 'refunded',

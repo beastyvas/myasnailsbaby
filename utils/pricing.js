@@ -224,3 +224,23 @@ export function quote({
 export function hasQuote(q) {
   return !!q && !q.unknown && q.total > 0;
 }
+
+/**
+ * The quote for a booking row as the dashboard stores it — the same pricing
+ * the checkout uses, so an appointment Mya types in herself shows the full
+ * price just like one booked on the site. Null when it can't be priced.
+ */
+export function quoteBooking(b = {}) {
+  const wantsNails = !!b.service && b.service !== "N/A";
+  const q = quote({
+    bookingNails: wantsNails ? "yes" : "no",
+    service: b.service,
+    length: b.length,
+    artLevel: b.art_level,
+    soakoff: b.soakoff,
+    pedicure: b.pedicure,
+    pedicureType: b.pedicure_type,
+    pediFrench: b.pedi_french === true || b.pedi_french === "yes",
+  });
+  return hasQuote(q) ? q.total : null;
+}

@@ -19,6 +19,12 @@ eq(unpaid.dueCents, 9500, "UNPAID booking: full $95 due, no phantom $20 off");
 ok(unpaid.dueCents - paid.dueCents === 2000, "the unpaid one is exactly $20 more — the money that was being lost");
 eq(unpaid.depositPaid, false, "reports deposit not paid");
 
+// "Deposit not required" — rebooked at the chair. Full price, no $20 off.
+const waived = bookingCharge({ quoted_cents: 7000, paid: false, deposit_waived: true });
+eq(waived.dueCents, 7000, "deposit waived: full $70 due");
+eq(waived.depositWaived, true, "reports deposit waived");
+eq(bookingCharge({ quoted_cents: 7000, paid: true, deposit_waived: true }).depositWaived, false, "paid wins over waived");
+
 eq(bookingCharge({ quoted_cents: 9500, paid: true, credit_applied_cents: 2000 }).dueCents, 5500, "$20 credit -> $55");
 eq(bookingCharge({ quoted_cents: 9500, paid: true, discount_percent: 20 }).dueCents, 5600, "20% off -> $56");
 eq(bookingCharge({ quoted_cents: 9500, paid: false, discount_percent: 20 }).dueCents, 7600, "20% off, unpaid -> $76");

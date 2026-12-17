@@ -9,7 +9,7 @@ import { DEFAULT_PERCENT, MAX_PERCENT, MIN_PERCENT, clampPercent } from "@/utils
 import { bookingCharge, shortAgo, summarizeClient } from "@/utils/clientSummary";
 import { feeLabel, noShowFee } from "@/utils/noShow";
 import { normalizePhone } from "@/utils/sms";
-import { BOOKABLE_SERVICES, DEPOSIT_CENTS, LENGTH_OPTIONS, formatPrice, serviceLabel } from "@/utils/pricing";
+import { BOOKABLE_SERVICES, DEPOSIT_CENTS, LENGTH_OPTIONS, formatPrice, quoteBooking, serviceLabel } from "@/utils/pricing";
 import { EXTRA_TEXTS_ENABLED, GROWTH_ENABLED } from "@/utils/features";
 import { todayVegas } from "@/utils/time";
 import Logo from "@/components/Logo";
@@ -77,6 +77,45 @@ function SectionHeading({ children }) {
   );
 }
 
+// ── Deposit status ─────────────────────────────────────────────
+// One dropdown for the two columns behind it. "Not required" is for clients
+// Mya rebooks at the chair: no deposit was asked for, so nothing comes off
+// the total and the card doesn't shout UNPAID at her.
+const DEPOSIT_STATUS = [
+  { value: "unpaid", label: "Not paid" },
+  { value: "paid", label: "Paid" },
+  { value: "waived", label: "Deposit not required" },
+];
+const depositStatusOf = (b) => (b.paid ? "paid" : b.deposit_waived ? "waived" : "unpaid");
+const depositFields = (status) => ({ paid: status === "paid", deposit_waived: status === "waived" });
+
+/** The fields the price is worked out from. */
+const PRICE_FIELDS = ["service", "length", "art_level", "soakoff", "pedicure", "pedicure_type"];
+
+function DepositStatusSelect({ formData, setFormData }) {
+  return (
+    <div>
+      <label className={labelCls}>Deposit</label>
+      <select value={depositStatusOf(formData)}
+        onChange={(e) => setFormData({ ...formData, ...depositFields(e.target.value) })} className={selectCls}>
+        {DEPOSIT_STATUS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </div>
+  );
+}
+
+/** "Est. $70 total" under the form, so she sees what the card will say. */
+function PricePreview({ formData }) {
+  const cents = quoteBooking(formData);
+  return (
+    <div className="bg-white border border-stone-200 p-3 text-sm text-stone-700">
+      {cents
+        ? <>Est. total <strong>{formatPrice(cents)}</strong>{formData.paid ? ` — ${formatPrice(DEPOSIT_CENTS)} deposit comes off` : " — nothing taken off"}</>
+        : "No price yet — pick a service and length to see the total."}
+    </div>
+  );
+}
+
 // ── Edit Booking Form ──────────────────────────────────────────
 function EditBookingForm({ booking, onSave, onCancel }) {
   const [formData, setFormData] = useState({
@@ -96,6 +135,7 @@ function EditBookingForm({ booking, onSave, onCancel }) {
     returning: booking.returning || "no",
     referral: booking.referral || "",
     paid: booking.paid || false,
+    deposit_waived: booking.deposit_waived || false,
     inspo_urls: booking.inspo_urls || [],
   });
   // On by default: when Mya changes something the client needs to know,
@@ -110,7 +150,15 @@ function EditBookingForm({ booking, onSave, onCancel }) {
     // Same null-for-empty convention as the webhook and the new-appointment
     // form. Removing the last photo has to clear the column, not leave {}.
     const inspo_urls = formData.inspo_urls?.length ? formData.inspo_urls : null;
-    onSave({ ...formData, inspo_urls, end_time }, { textClient });
+    // Keep what the client was quoted at checkout unless the service itself
+    // changed; price it fresh when it did, or when there was never a price
+    // (anything Mya added herself before this existed).
+    const pricingChanged = PRICE_FIELDS.some((f) => String(booking[f] ?? "") !== String(formData[f] ?? ""));
+    const extra = {};
+    if (pricingChanged || !(Number(booking.quoted_cents) > 0)) {
+      extra.quoted_cents = quoteBooking({ ...formData, pedi_french: booking.pedi_french });
+    }
+    onSave({ ...formData, ...extra, inspo_urls, end_time }, { textClient });
   };
 
   return (
@@ -205,15 +253,10 @@ function EditBookingForm({ booking, onSave, onCancel }) {
           </select>
         </div>
 
-        <div>
-          <label className={labelCls}>Paid Status</label>
-          <select value={formData.paid ? "true" : "false"}
-            onChange={(e) => setFormData({ ...formData, paid: e.target.value === "true" })} className={selectCls}>
-            <option value="false">Not Paid</option>
-            <option value="true">Paid</option>
-          </select>
-        </div>
+        <DepositStatusSelect formData={formData} setFormData={setFormData} />
       </div>
+
+      <PricePreview formData={{ ...formData, pedi_french: booking.pedi_french }} />
 
       {formData.returning === "no" && (
         <div>
@@ -262,7 +305,7 @@ function NewAppointmentForm({ onSuccess }) {
     service: "", art_level: "", length: "", soakoff: "none",
     pedicure: "no", pedicure_type: "", date: "", start_time: "",
     duration: 2, notes: "", returning: "no", referral: "", paid: false,
-    inspo_urls: [],
+    deposit_waived: false, inspo_urls: [],
   });
 
   // No row exists yet, so photos are keyed to a uuid minted here — the same
@@ -283,7 +326,18 @@ function NewAppointmentForm({ onSuccess }) {
     // Stripe webhook writes — one convention across both ways a booking is
     // created, so a query doesn't have to handle both.
     const inspo_urls = formData.inspo_urls?.length ? formData.inspo_urls : null;
-    const { error } = await supabase.from("bookings").insert([{ ...formData, inspo_urls, end_time }]);
+    // Priced the same way as a booking from the site, so the card shows the
+    // full total instead of nothing.
+    const quoted_cents = quoteBooking(formData);
+    const row = { ...formData, quoted_cents, inspo_urls, end_time };
+    let { error } = await supabase.from("bookings").insert([row]);
+    if (error && /deposit_waived/.test(error.message || "")) {
+      // Column not added yet (supabase/migrations/add_deposit_waived.sql).
+      // Still save the appointment rather than lose it.
+      const { deposit_waived, ...rest } = row;
+      ({ error } = await supabase.from("bookings").insert([rest]));
+      if (!error && deposit_waived) alert("Saved, but \"deposit not required\" couldn't be stored until the database is updated.");
+    }
     if (error) {
       alert("Failed to add appointment");
       console.error(error.message);
@@ -410,9 +464,11 @@ function NewAppointmentForm({ onSuccess }) {
         hint="Pictures the client sent you."
       />
 
-      <div className="bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800">
-        New appointments are marked <strong>NOT PAID</strong> by default.
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <DepositStatusSelect formData={formData} setFormData={setFormData} />
       </div>
+
+      <PricePreview formData={formData} />
 
       <button type="submit" className={`w-full ${btnPrimary}`}>ADD APPOINTMENT</button>
     </form>
@@ -909,7 +965,13 @@ export default function Dashboard() {
 
   const handleUpdateBooking = async (updatedData, { textClient = true } = {}) => {
     const changed = CLIENT_FIELDS.some((f) => String(editingBooking[f] ?? "") !== String(updatedData[f] ?? ""));
-    const { error } = await supabase.from("bookings").update(updatedData).eq("id", editingBooking.id);
+    let { error } = await supabase.from("bookings").update(updatedData).eq("id", editingBooking.id);
+    if (error && /deposit_waived/.test(error.message || "")) {
+      // Column not added yet (supabase/migrations/add_deposit_waived.sql).
+      const { deposit_waived, ...rest } = updatedData;
+      ({ error } = await supabase.from("bookings").update(rest).eq("id", editingBooking.id));
+      if (!error && deposit_waived) alert("Saved, but \"deposit not required\" couldn't be stored until the database is updated.");
+    }
     if (error) { alert("Failed to update"); console.error(error.message); return; }
 
     // Upcoming only: fixing the record of a visit that's already happened
@@ -1059,7 +1121,7 @@ export default function Dashboard() {
                         {" "}· est. {formatPrice(c.listCents)}
                         {c.depositPaid
                           ? `, ${formatPrice(DEPOSIT_CENTS)} deposit paid`
-                          : ", no deposit paid"}
+                          : c.depositWaived ? ", deposit not required" : ", no deposit paid"}
                         {c.creditUsed > 0 ? `, ${formatPrice(c.creditUsed)} credit` : ""}
                       </span>
                     </p>
@@ -1110,8 +1172,8 @@ export default function Dashboard() {
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-2">
-                <span className={`text-xs font-semibold px-2.5 py-1 border ${booking.paid ? "bg-green-50 text-green-800 border-green-200" : "bg-red-50 text-red-800 border-red-200"}`}>
-                  {booking.paid ? "PAID" : "UNPAID"}
+                <span className={`text-xs font-semibold px-2.5 py-1 border ${booking.paid ? "bg-green-50 text-green-800 border-green-200" : booking.deposit_waived ? "bg-stone-100 text-stone-600 border-stone-200" : "bg-red-50 text-red-800 border-red-200"}`}>
+                  {booking.paid ? "PAID" : booking.deposit_waived ? "NO DEPOSIT NEEDED" : "UNPAID"}
                 </span>
                 <span className={`text-xs font-semibold px-2.5 py-1 border ${isReturning ? "bg-stone-100 text-stone-700 border-stone-200" : "bg-amber-50 text-amber-800 border-amber-200"}`}>
                   {isReturning ? "RETURNING" : "NEW CLIENT"}
@@ -1211,8 +1273,8 @@ export default function Dashboard() {
           </p>
         )}
         <div className="flex flex-wrap gap-1 mt-2">
-          <span className={`text-[10px] font-semibold px-1.5 py-0.5 border ${booking.paid ? "bg-green-50 text-green-800 border-green-200" : "bg-red-50 text-red-800 border-red-200"}`}>
-            {booking.paid ? "PAID" : "UNPAID"}
+          <span className={`text-[10px] font-semibold px-1.5 py-0.5 border ${booking.paid ? "bg-green-50 text-green-800 border-green-200" : booking.deposit_waived ? "bg-stone-100 text-stone-600 border-stone-200" : "bg-red-50 text-red-800 border-red-200"}`}>
+            {booking.paid ? "PAID" : booking.deposit_waived ? "NO DEPOSIT" : "UNPAID"}
           </span>
           {!isReturning && (
             <span className="text-[10px] font-semibold px-1.5 py-0.5 border bg-amber-50 text-amber-800 border-amber-200">NEW</span>
@@ -1630,14 +1692,14 @@ export default function Dashboard() {
                             <strong>Charge {formatPrice(nextCharge.dueCents)}</strong>
                             <span className="text-rose-700">
                               {" "}· est. {formatPrice(nextCharge.listCents)}
-                              {nextCharge.depositPaid ? `, ${formatPrice(DEPOSIT_CENTS)} deposit paid` : ", no deposit paid"}
+                              {nextCharge.depositPaid ? `, ${formatPrice(DEPOSIT_CENTS)} deposit paid` : nextCharge.depositWaived ? ", deposit not required" : ", no deposit paid"}
                               {nextCharge.creditUsed > 0 ? `, ${formatPrice(nextCharge.creditUsed)} credit` : ""}
                             </span>
                           </>
                         ) : (
                           <span className="text-rose-700">
                             No price on this booking
-                            {nextCharge.depositPaid ? " · $20 deposit paid" : " · no deposit paid"}
+                            {nextCharge.depositPaid ? " · $20 deposit paid" : nextCharge.depositWaived ? " · deposit not required" : " · no deposit paid"}
                           </span>
                         )}
                       </p>
@@ -1735,7 +1797,7 @@ export default function Dashboard() {
                               </div>
                               <div className="flex flex-col items-end gap-1 flex-shrink-0">
                                 <span className={`text-xs font-semibold px-2 py-0.5 border ${b.paid ? "bg-green-50 text-green-800 border-green-200" : "bg-stone-100 text-stone-500 border-stone-200"}`}>
-                                  {b.paid ? "Deposit paid" : "No deposit"}
+                                  {b.paid ? "Deposit paid" : b.deposit_waived ? "Deposit not required" : "No deposit"}
                                 </span>
                                 {/* What this visit was worth. The history had
                                     no prices at all, which is the gap she

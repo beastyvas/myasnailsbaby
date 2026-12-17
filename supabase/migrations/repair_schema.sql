@@ -215,6 +215,7 @@ begin
   alter table bookings add column if not exists last_rescheduled_at timestamptz;
   alter table bookings add column if not exists quoted_cents        int;
   alter table bookings add column if not exists spa_pedi            text;
+  alter table bookings add column if not exists deposit_waived      boolean not null default false;
   create index if not exists bookings_refunded_idx on bookings (refunded);
   insert into migration_report values (8, 'earlier booking cols', 'ok', null);
 exception when others then
