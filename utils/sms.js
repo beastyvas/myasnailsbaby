@@ -187,6 +187,20 @@ async function post(to, message, opts) {
 }
 
 /**
+ * Text one link to find out whether Textbelt allows this key to send them.
+ *
+ * The only way to know: Textbelt documents no lookup for it. Skips stripLinks
+ * and the plain-text retry on purpose, because either would hide the answer.
+ * The wording is fixed, so this can't be used to send anything else.
+ */
+export async function sendTestLink(phone) {
+  const to = normalizePhone(phone);
+  if (!to) return { ok: false, error: "That phone number needs 10 digits." };
+  if (!textbeltConfigured()) return { ok: false, error: "No Textbelt key is set up on this site." };
+  return post(to, "Test from Mya's Nails Baby: https://www.myasnailsbaby.com", {});
+}
+
+/**
  * Textbelt credits remaining, or null if we can't tell.
  *
  * Every send already returns `quotaRemaining` and every send already threw it

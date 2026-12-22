@@ -14,6 +14,7 @@ import { EXTRA_TEXTS_ENABLED, GROWTH_ENABLED } from "@/utils/features";
 import { hoursUntil, todayVegas, vegasParts } from "@/utils/time";
 import Logo from "@/components/Logo";
 import MoneyTab from "@/components/MoneyTab";
+import LinkTest from "@/components/LinkTest";
 import NumbersTab from "@/components/NumbersTab";
 import { CloseOutForm, CollectedLine, TrackingCard } from "@/components/CloseOut";
 import { buildNumbers, trackingTodos } from "@/utils/numbers";
@@ -2678,6 +2679,7 @@ export default function Dashboard() {
                   {savingAutomations ? "Saving..." : "SAVE"}
                 </button>
               </div>
+              <LinkTest inputCls={inputCls} labelCls={labelCls} />
             </div>
 
             {/* Reactivation Offer — hidden with the growth switch. */}
