@@ -74,7 +74,11 @@ export function summarizeClient(bookings, today) {
   let unpricedCount = 0;
   for (const b of attended) {
     const { listCents, priced } = bookingCharge(b);
-    if (priced) {
+    if (b.collected_cents != null) {
+      // Closed out: what she really charged beats the estimate.
+      lifetimeCents += Number(b.collected_cents) || 0;
+      pricedVisits++;
+    } else if (priced) {
       lifetimeCents += listCents;
       pricedVisits++;
     } else {

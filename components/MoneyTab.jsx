@@ -222,8 +222,8 @@ export default function MoneyTab({ bookings }) {
           />
         </div>
         <p className="text-xs text-stone-500 mt-3 leading-relaxed">
-          Revenue is an estimate: each visit that already happened, at the price from its booking (less any
-          discount), plus no-show fees. Tips and anything changed at the chair aren&rsquo;t included.
+          Revenue is each visit that already happened, at what you entered for it, or the booking estimate (less any
+          discount) if you haven&rsquo;t yet, plus no-show fees. Tips aren&rsquo;t included.
           {m.unpriced > 0 && (
             <> <strong>{m.unpriced} visit{m.unpriced === 1 ? "" : "s"} this month had no price saved</strong> and
               aren&rsquo;t counted.</>

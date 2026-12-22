@@ -18,6 +18,7 @@ machine they were on was rebuilt. That is why they are in the repo.
 | `inspo` | Photo paths, the Stripe metadata encoding, JPEG sniffing, and which files the cleanup is allowed to delete. |
 | `inspoSweep` | The only code here that deletes a client's file. Written the paranoid way round — most of it asserts that **nothing** was deleted. |
 | `uploadInspo` | The real upload route. Asserts bad input never reaches storage, not merely that it returns a 4xx. |
+| `numbers` | The Numbers tab. A missing price or missing hours is never counted as zero, and a regular rebooked without a phone number is never listed as lost. |
 | `policy` | The client-facing promises. No page may promise a refund or a credit, the parked cancel flow stays off, and flipping the flag brings it back. |
 
 ## Writing one

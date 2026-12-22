@@ -11,9 +11,12 @@ import { feeLabel, noShowFee } from "@/utils/noShow";
 import { normalizePhone } from "@/utils/sms";
 import { BOOKABLE_SERVICES, DEPOSIT_CENTS, LENGTH_OPTIONS, formatPrice, quoteBooking, serviceLabel } from "@/utils/pricing";
 import { EXTRA_TEXTS_ENABLED, GROWTH_ENABLED } from "@/utils/features";
-import { todayVegas } from "@/utils/time";
+import { hoursUntil, todayVegas, vegasParts } from "@/utils/time";
 import Logo from "@/components/Logo";
 import MoneyTab from "@/components/MoneyTab";
+import NumbersTab from "@/components/NumbersTab";
+import { CloseOutForm, CollectedLine, TrackingCard } from "@/components/CloseOut";
+import { buildNumbers, trackingTodos } from "@/utils/numbers";
 
 /** How long a past appointment stays on the Appointments tab. */
 const RECENT_DAYS = 14;
@@ -555,6 +558,27 @@ export default function Dashboard() {
   });
   const [savingAutomations, setSavingAutomations] = useState(false);
   const [autoStatus, setAutoStatus] = useState(null);
+  // null until loaded, so the to-do card never flashes "no expenses" at her.
+  const [tracking, setTracking] = useState(null);
+  const [removing, setRemoving] = useState(null);
+
+  /** What the Numbers tab and the to-do card need beyond the bookings. */
+  async function fetchTracking() {
+    const [expenses, cancellations, openHours] = await Promise.all([
+      supabase.from("expenses").select("expense_date, category, amount_cents"),
+      supabase.from("cancellations").select("appointment_date, cancelled_by, hours_notice"),
+      supabase.from("open_hours_log").select("date, minutes"),
+    ]);
+    const failed = expenses.error || cancellations.error || openHours.error;
+    if (failed) console.error("Tracking:", failed.message);
+    setTracking({
+      expenses: expenses.data || [],
+      cancellations: cancellations.data || [],
+      openHours: openHours.data || [],
+      expensesFailed: !!expenses.error,
+      error: failed?.message || null,
+    });
+  }
 
   /** What the site has been doing on its own. Never blocks the dashboard —
    *  a failure here just hides the panel rather than breaking the page. */
@@ -575,7 +599,7 @@ export default function Dashboard() {
         await Promise.all([
           fetchGallery(), fetchAvailability(), fetchBookings(),
           fetchBio(), fetchScheduleSettings(), fetchClientProfiles(),
-          fetchAutomationStatus(),
+          fetchAutomationStatus(), fetchTracking(),
         ]);
       }
       setReady(true);
@@ -589,6 +613,8 @@ export default function Dashboard() {
     if (activeTab === "reactivate" && !reactivation && !loadingReactivation) {
       fetchReactivation();
     }
+    // Expenses are logged in the Money tab, so re-read them on the way back.
+    if (tracking && (activeTab === "overview" || activeTab === "numbers")) fetchTracking();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
 
@@ -922,14 +948,27 @@ export default function Dashboard() {
     else { alert(`Generated ${inserts.length} availability slots!`); fetchAvailability(); }
   };
 
-  const handleDeleteBooking = async (booking) => {
-    if (!confirm("Delete this appointment?")) return;
+  /** A closed-out (or no-show) visit, reflected everywhere it's shown. */
+  const patchBooking = (id, patch) => {
+    const apply = (list) => list.map((b) => (b.id === id ? { ...b, ...patch } : b));
+    setBookings(apply);
+    setRecentBookings(apply);
+    setAllBookings(apply);
+  };
+
+  /**
+   * Take an appointment off the calendar.
+   * @param cancelledBy "client" | "mya" | null (null = added by mistake)
+   */
+  const handleDeleteBooking = async (booking, cancelledBy) => {
+    setRemoving(null);
+    const notice = hoursUntil(booking.date, booking.start_time);
 
     // Tell her before the row is gone — once it's deleted the phone number
     // goes with it. Cancelling on someone without telling them means they
     // turn up to a locked door, so a failed text stops the delete rather
     // than letting it go through silently.
-    const tellThem = booking.phone
+    const tellThem = normalizePhone(booking.phone) && booking.date >= todayVegas()
       ? confirm(`Text ${booking.name || "them"} to let them know it's cancelled?`)
       : false;
 
@@ -955,8 +994,26 @@ export default function Dashboard() {
     }
 
     const { error } = await supabase.from("bookings").delete().eq("id", booking.id);
-    if (error) { alert("Failed to delete"); console.error(error.message); }
-    else { fetchBookings(); }
+    if (error) { alert("Failed to delete"); console.error(error.message); return; }
+    fetchBookings();
+
+    // Written after the delete, so a failed delete can't count as a cancel.
+    if (cancelledBy) {
+      const { error: logError } = await supabase.from("cancellations").insert({
+        booking_id: booking.id,
+        name: booking.name,
+        phone: booking.phone,
+        appointment_date: booking.date,
+        start_time: booking.start_time,
+        duration: booking.duration,
+        quoted_cents: booking.quoted_cents,
+        deposit_paid: !!booking.paid,
+        cancelled_by: cancelledBy,
+        hours_notice: notice == null ? null : Math.round(notice * 10) / 10,
+      });
+      if (logError) alert(`The appointment is off the calendar, but the cancellation wasn't recorded: ${logError.message}. Let Nick know.`);
+      fetchTracking();
+    }
   };
 
   /** The fields a client would want to hear about if Mya changed them. Notes,
@@ -1045,6 +1102,7 @@ export default function Dashboard() {
     { id: "appointments", label: "Appointments" },
     { id: "clients", label: "Clients" },
     { id: "money", label: "Money" },
+    { id: "numbers", label: "Numbers" },
     // Reactivate is hidden while the growth switch is off. activeTab always
     // starts at "overview" and isn't persisted, so removing it can't strand
     // anyone on a blank page.
@@ -1170,6 +1228,19 @@ export default function Dashboard() {
                 wrote. Renders nothing when there are none. */}
             <InspoStrip paths={booking.inspo_urls} />
 
+            {/* Finished (or today): what it really came to. Stays editable. */}
+            {booking.date <= today && (
+              <details className="mb-4 border border-stone-200 p-3">
+                <summary className="cursor-pointer text-sm font-semibold text-rose-800">
+                  {booking.no_show ? "No-show" : booking.collected_cents != null ? "Price and tip saved" : "Add price and tip"}
+                </summary>
+                <div className="mt-3">
+                  <CollectedLine booking={booking} />
+                  <CloseOutForm booking={booking} onSaved={patchBooking} />
+                </div>
+              </details>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-2">
                 <span className={`text-xs font-semibold px-2.5 py-1 border ${booking.paid ? "bg-green-50 text-green-800 border-green-200" : booking.deposit_waived ? "bg-sky-50 text-sky-800 border-sky-200" : "bg-red-50 text-red-800 border-red-200"}`}>
@@ -1196,7 +1267,7 @@ export default function Dashboard() {
                   </button>
                 )}
                 <button onClick={() => setEditingBooking(booking)} className="text-xs font-semibold text-stone-600 hover:text-stone-900 transition uppercase tracking-wide">Edit</button>
-                <button onClick={() => handleDeleteBooking(booking)} className="text-xs font-semibold text-red-600 hover:text-red-800 transition uppercase tracking-wide">Delete</button>
+                <button onClick={() => setRemoving(booking)} className="text-xs font-semibold text-red-600 hover:text-red-800 transition uppercase tracking-wide">Delete</button>
               </div>
             </div>
 
@@ -1291,6 +1362,39 @@ export default function Dashboard() {
 
   return (
     <main className="min-h-screen bg-stone-100">
+      {/* Why it's coming off the calendar. The answer is the only record that
+          a cancellation ever happened. */}
+      {removing && (
+        <div className="fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center p-4" onClick={() => setRemoving(null)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="removing-title" className="bg-white w-full max-w-sm p-6" onClick={(e) => e.stopPropagation()}>
+            <h2 id="removing-title" className="text-lg font-bold text-stone-900" style={{ fontFamily: "Georgia, serif" }}>
+              What happened with {removing.name}?
+            </h2>
+            <p className="text-sm text-stone-500 mt-1">{shortDate(removing.date)}, {formatTime(removing.start_time)}</p>
+            <div className="mt-4 space-y-2">
+              <button className={`w-full ${btnSecondary}`} onClick={() => handleDeleteBooking(removing, "client")}>They cancelled</button>
+              <button className={`w-full ${btnSecondary}`} onClick={() => handleDeleteBooking(removing, "mya")}>I cancelled</button>
+              {removing.date <= today && !removing.no_show && removing.collected_cents == null && (
+                <button
+                  className={`w-full ${btnSecondary}`}
+                  onClick={async () => {
+                    const { id } = removing;
+                    const { error } = await supabase.from("bookings").update({ no_show: true }).eq("id", id);
+                    if (error) { alert("Couldn't save that."); return; }
+                    patchBooking(id, { no_show: true });
+                    setRemoving(null);
+                  }}
+                >
+                  They didn&rsquo;t show (keeps the record)
+                </button>
+              )}
+              <button className={`w-full ${btnSecondary}`} onClick={() => handleDeleteBooking(removing, null)}>Added by mistake, delete it</button>
+              <button className="w-full py-2.5 text-sm text-stone-600 underline" onClick={() => setRemoving(null)}>Keep the appointment</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <header className="bg-white border-b border-stone-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
@@ -1343,6 +1447,14 @@ export default function Dashboard() {
         {/* ── OVERVIEW ── */}
         {activeTab === "overview" && (
           <div className="space-y-6">
+            {tracking && !tracking.expensesFailed && (
+              <TrackingCard
+                todos={trackingTodos({ bookings: allBookings, expenses: tracking.expenses, today, nowTime: vegasParts().time })}
+                onSaved={patchBooking}
+                onGoTo={setActiveTab}
+              />
+            )}
+
             {/* Stats Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {[
@@ -2196,6 +2308,13 @@ export default function Dashboard() {
 
         {/* ── GALLERY ── */}
         {activeTab === "money" && <MoneyTab bookings={allBookings} />}
+
+        {activeTab === "numbers" && (tracking
+          ? <NumbersTab
+              loadError={tracking.error}
+              numbers={buildNumbers({ ...tracking, bookings: allBookings, schedule: scheduleSettings, availability, today })}
+            />
+          : <p className="text-sm text-stone-500">Loading…</p>)}
 
         {activeTab === "gallery" && (
           <div className="space-y-6">

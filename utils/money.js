@@ -11,6 +11,8 @@
  * estimate (`quoted_cents`, less any reactivation discount). The deposit is
  * part of that price, so it isn't added on top.
  *
+ * - Once Mya closes a visit out, what she actually charged (`collected_cents`)
+ *   replaces the estimate. Tips are kept separately and are never revenue here.
  * - A no-show earns the deposit she kept, plus the no-show fee if she charged it.
  * - Refunded bookings and manual calendar blocks earn nothing.
  * - Today's appointments and later ones are "booked ahead", not revenue yet.
@@ -62,6 +64,7 @@ export function bookingRevenue(b = {}) {
     const fee = b.no_show_charged ? Number(b.no_show_fee_amount) || 0 : 0;
     return kept + fee;
   }
+  if (b.collected_cents != null) return Number(b.collected_cents) || 0;
   const quoted = Number(b.quoted_cents);
   if (!Number.isFinite(quoted) || quoted <= 0) return null;
   return chairTotal({
