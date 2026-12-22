@@ -78,7 +78,22 @@ const href = textFromMya({ name: "Ana Lopez", phone: "+17025550134" });
 ok("opens a text to them", href.startsWith("sms:+17025550134?&body=Hey%20Ana"));
 
 const form = read("pages/index.js");
-const box = form.match(/<input type="checkbox" name="marketingOk"[^>]*>/)?.[0] ?? "";
-ok("the marketing box is optional and starts unticked", box && !/required|checked/.test(box.replace("checkbox", "")));
+ok("one box covers both kinds of text, and says so", !form.includes("marketingOk") && /plus marketing texts when I&apos;m due/.test(form));
+
+// ── "Text all": who the site may text for her ──
+const bulk = (o) => due([visit({ marketing_ok: null, ...o })])[0].canBulk;
+ok("booked since the policy named these texts", bulk({ created_at: "2026-08-05T10:00:00Z" }));
+ok("booked before it: hers to text", !bulk({ created_at: "2026-08-04T23:00:00Z" }));
+ok("added by hand: hers to text", !due([byHand({ date: day(-40) })])[0].canBulk);
+
+const { default: dueApi } = await import("../pages/api/due-clients.js");
+const src = read("pages/api/due-clients.js");
+ok("the route checks the login before anything else", src.indexOf("isAdmin(req, res)") < src.indexOf("sendBatch(req.body"));
+let code;
+process.env.NEXT_PUBLIC_SUPABASE_URL = "http://localhost:1";
+process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "x";
+stub.reset();
+await dueApi({ method: "POST", cookies: {}, body: { sendTo: ["v1"] } }, { status(c) { code = c; return this; }, json() { return this; }, getHeader() {}, setHeader() {} });
+ok("logged out: refused, nothing read or sent", code === 401 && stub.calls.length === 0);
 
 done();

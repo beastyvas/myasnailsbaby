@@ -2662,7 +2662,7 @@ export default function Dashboard() {
                         className="w-4 h-4 accent-rose-800 mt-0.5" />
                       <span className="text-sm text-stone-700 leading-relaxed">
                         <strong className="text-stone-900">Nudge them for a fill</strong> when their set is due.
-                        Only goes to clients who ticked the box for it when they booked. The rest are in your
+                        Goes to everyone who books online from now on. Earlier clients are in your
                         &ldquo;due for a fill&rdquo; list on Overview.
                         {autoStatus?.ok && !autoStatus.stopReady && (
                           <span className="block mt-1 text-red-700">Paused: STOP replies aren&rsquo;t set up yet. Let Nick know.</span>

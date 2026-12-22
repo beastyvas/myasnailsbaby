@@ -3,6 +3,12 @@ import { normalizePhone } from "./sms.js";
 import { textable } from "./reminders.js";
 
 const SITE = "https://www.myasnailsbaby.com";
+/** Online bookings from this day agreed to a privacy policy that mentions
+ *  "come back" texts. Before it, the policy didn't, and one version promised
+ *  promos "only with separate opt-in consent", so those clients are for Mya to
+ *  text herself. */
+export const PROMO_POLICY_FROM = "2026-08-05";
+
 const firstOf = (name) => cleanName(name).split(" ")[0];
 
 /**
@@ -12,10 +18,9 @@ const firstOf = (name) => cleanName(name).split(" ")[0];
  * list Mya texts from her own phone. Hand-added appointments count, so nobody
  * who is already coming back gets asked to.
  *
- * `consented`: they ticked the marketing box the last time they booked
- * online. Only those may get the automatic text. The other booking box covers
- * appointment texts alone, and US law wants written consent for automated
- * marketing texts.
+ * `consented`: ticked the box at booking that names these texts. Only they get
+ * the automatic nudge.
+ * `canBulk`: may be texted from the site when Mya presses the button.
  */
 export function clientsDue({ bookings, optedOut = new Set(), dueDays, today }) {
   const people = buildClientRhythm(bookings, today);
@@ -37,6 +42,7 @@ export function clientsDue({ bookings, optedOut = new Set(), dueDays, today }) {
 
   return people
     .filter((c) => c.phone && textable(c.phone) && !c.next && c.daysSince >= dueDays && c.lastId && !optedOut.has(c.phone))
+    .map((c) => ({ ...c, online: lastOnline.get(c.phone) }))
     .map((c) => ({
       bookingId: c.lastId,
       name: c.name,
@@ -44,7 +50,9 @@ export function clientsDue({ bookings, optedOut = new Set(), dueDays, today }) {
       visits: c.visits,
       daysSince: c.daysSince,
       maybeActive: comingByName.has(firstOf(c.name)),
-      consented: lastOnline.get(c.phone)?.marketing_ok === true,
+      consented: c.online?.marketing_ok === true,
+      canBulk:
+        c.online?.marketing_ok !== false && String(c.online?.created_at ?? "") >= PROMO_POLICY_FROM,
     }))
     .sort((a, b) => a.daysSince - b.daysSince);
 }

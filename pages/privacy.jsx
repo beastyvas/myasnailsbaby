@@ -95,7 +95,7 @@ export default function PrivacyPolicy({ today = "" }) {
                 <ul className="list-disc list-inside space-y-1 ml-4">
                   <li><strong>Transactional:</strong> Booking confirmations, reminders, cancellation and rescheduling notifications</li>
                   <li><strong>Service Updates:</strong> Changes to appointment times, policy updates</li>
-                  <li><strong>Promotional:</strong> A note when you are due for your next set, only if you ticked the optional box when booking. These are the only messages affected by an opt-out — reply STOP and they stop, while confirmations and reminders for appointments you booked keep coming.</li>
+                  <li><strong>Promotional:</strong> A note when you are due for your next set. These are the only messages affected by an opt-out — reply STOP and they stop, while confirmations and reminders for appointments you booked keep coming.</li>
                 </ul>
               </div>
               <div>
@@ -175,7 +175,7 @@ export default function PrivacyPolicy({ today = "" }) {
             <div className="bg-stone-50 border border-stone-200 p-5">
               <h3 className="font-semibold text-stone-900 mb-2">TCPA Compliance Statement</h3>
               <p className="text-stone-700 leading-relaxed text-sm">
-                By providing your mobile phone number and completing the booking process, you expressly consent to receive automated SMS text messages from MyasNailsBaby at the phone number provided. These messages may include appointment confirmations, reminders, and service-related notifications sent via Textbelt. Consent is not a condition of purchase. You may opt out at any time by replying STOP. Message frequency varies. Message and data rates may apply. For help, reply HELP or contact us at (702) 981-8428.
+                By providing your mobile phone number and completing the booking process, you expressly consent to receive automated SMS text messages from MyasNailsBaby at the phone number provided. These messages may include appointment confirmations, reminders, service-related notifications, and marketing texts such as a note when you are due for your next set, sent via Textbelt. You may opt out at any time by replying STOP. Message frequency varies. Message and data rates may apply. For help, reply HELP or contact us at (702) 981-8428.
               </p>
             </div>
           </section>

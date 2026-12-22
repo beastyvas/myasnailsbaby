@@ -40,17 +40,18 @@ export function textbeltConfigured() {
   return !!textbeltKey();
 }
 
-/** Whether a STOP reply can get back to us. Without both of these it can't,
- *  so nothing promotional may be sent automatically. */
+/** Whether a STOP reply can get back to us. /api/sms-reply refuses everything
+ *  without the secret, so nothing promotional may be sent without it. */
 export function stopRepliesReady() {
-  return !!(process.env.TEXTBELT_WEBHOOK_SECRET && process.env.NEXT_PUBLIC_SITE_URL);
+  return !!process.env.TEXTBELT_WEBHOOK_SECRET;
 }
 
 export function siteUrl() {
-  return (
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")
-  );
+  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
+  // Not VERCEL_URL in production: that's the per-deploy address, which can
+  // sit behind a login, and STOP replies sent there would be lost.
+  if (process.env.VERCEL_ENV === "production") return "https://www.myasnailsbaby.com";
+  return process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000";
 }
 
 /** The same message with every link taken out, except to Mya's own site

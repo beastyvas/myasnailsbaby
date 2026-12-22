@@ -92,6 +92,16 @@ export function rebookNudge({ name, weeks }) {
   );
 }
 
+/** Mya pressing "Text all" on the due list. They could be 4 weeks out or 20,
+ *  so it doesn't say how long it's been. */
+export function dueForSet({ name }) {
+  return (
+    `Hi ${firstName(name)}! It's Mya from ${BRAND} 💅 You're due for a fresh set. ` +
+    `Grab your spot here: ${BOOKING_URL}\n` +
+    `(Reply STOP if you'd rather not get these.)`
+  );
+}
+
 /** 30 minutes after an unpaid checkout. Promotional. */
 export function checkoutRecovery({ name, date, startTime }) {
   const when = date

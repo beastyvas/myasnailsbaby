@@ -8,10 +8,10 @@
 /**
  * The automatic rebooking nudge, a few weeks after a visit.
  *
- * ON. Only reaches clients who ticked the optional marketing box when they
- * booked (bookings.marketing_ok), and only while STOP replies can be honored.
- * Everyone else is in the "due for a fill" list on the dashboard, for Mya to
- * text herself. She can turn it off in Settings.
+ * ON. Reaches clients whose booking agreed to it (bookings.marketing_ok; the
+ * text-message box names these since December 2026), and only while STOP
+ * replies can be honored. Earlier clients are in the "due for a fill" list on
+ * the dashboard. Mya can turn this off in Settings.
  */
 export const REBOOK_NUDGE_ENABLED = true;
 

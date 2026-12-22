@@ -130,7 +130,7 @@ export default function TermsOfService({ today = "" }) {
 
           <section>
             <h2 className="text-xl font-bold text-stone-900 mb-3" style={sectionHeading}>10. SMS Notifications</h2>
-            <p className="text-stone-700 leading-relaxed mb-3">By providing your phone number, you consent to receive appointment confirmations, reminders, and updates via automated SMS through Textbelt. If you tick the optional box when booking, you also agree to automated marketing texts, such as a note when you are due for your next set. That is never required to book. Message and data rates may apply. Reply STOP to opt out, HELP for support. Message frequency varies.</p>
+            <p className="text-stone-700 leading-relaxed mb-3">By providing your phone number, you consent to receive appointment confirmations, reminders, and updates via automated SMS through Textbelt. You also agree to automated marketing texts, such as a note when you are due for your next set. Reply STOP to any of those and they stop; your appointment texts keep coming. Message and data rates may apply. Reply STOP to opt out, HELP for support. Message frequency varies.</p>
           </section>
 
           <section>
