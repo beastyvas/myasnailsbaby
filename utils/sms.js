@@ -40,6 +40,12 @@ export function textbeltConfigured() {
   return !!textbeltKey();
 }
 
+/** Whether a STOP reply can get back to us. Without both of these it can't,
+ *  so nothing promotional may be sent automatically. */
+export function stopRepliesReady() {
+  return !!(process.env.TEXTBELT_WEBHOOK_SECRET && process.env.NEXT_PUBLIC_SITE_URL);
+}
+
 export function siteUrl() {
   return (
     process.env.NEXT_PUBLIC_SITE_URL ||

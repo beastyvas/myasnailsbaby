@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { isAdmin } from "@/utils/requireAdmin";
 import { overallHealth } from "@/utils/health";
+import { stopRepliesReady } from "@/utils/sms";
 import { todayVegas, vegasInstant } from "@/utils/time";
 
 /**
@@ -22,7 +23,7 @@ const LABELS = {
   reminder_24h: "Reminder sent",
   reminder_day_of: "Day-of reminder",
   review_request: "Asked for a review",
-  rebook_nudge: "Nudged to rebook",
+  rebook_nudge: "Asked to rebook",
   checkout_recovery: "Chased an unfinished booking",
 };
 
@@ -71,6 +72,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       ok: true,
+      stopReady: stopRepliesReady(),
       sentToday,
       sentThisWeek,
       recent,

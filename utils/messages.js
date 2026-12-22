@@ -22,6 +22,7 @@ import { serviceLabel } from "./pricing.js";
 import { feeLabel } from "./noShow.js";
 export const BRAND = "Mya's Nails Baby";
 export const IG = "@myasnailsbaby";
+const BOOKING_URL = "https://www.myasnailsbaby.com";
 const RESCHEDULE_URL = "https://www.myasnailsbaby.com/reschedule";
 /** Matches the check in pages/api/reschedule-booking.js. */
 const RESCHEDULE_CUTOFF_HOURS = 48;
@@ -86,7 +87,7 @@ export function rebookNudge({ name, weeks }) {
   return (
     `Hi ${firstName(name)}! It's Mya 💅 You're right about due for a fill — ` +
     `${weeks} weeks is usually when they start growing out.\n` +
-    `Want me to save you a spot? Just DM ${IG} or book on the site and I'll get you in.\n` +
+    `Want me to save you a spot? DM ${IG} or book here: ${BOOKING_URL}\n` +
     `(Reply STOP if you'd rather not get these.)`
   );
 }

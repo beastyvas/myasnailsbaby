@@ -21,8 +21,9 @@ ok(after.includes("178 N Pecos Rd Suite 1") && after.includes("Henderson, NV 890
 ok(M.bookingConfirmation({ name: "Ana", date: "2026-11-01", startTime: "10:00" }).includes("Pecos"), "confirmation after the move says Pecos");
 ok(M.updatedByMya({ name: "Ana", date: "2026-10-25", startTime: "10:00" }).includes("Pecos"), "an edit past the cut-over uses the new date's address");
 
-ok(F.EXTRA_TEXTS_ENABLED === false, "extra automated texts are off");
-ok(F.GROWTH_ENABLED === false, "rebooking nudge is off");
+ok(F.EXTRA_TEXTS_ENABLED === false, "day-of and checkout texts are off");
+ok(F.GROWTH_ENABLED === false, "reactivation campaign is off");
+ok(F.REVIEW_ASK_ENABLED === false, "review ask is off until there is a link");
 
 {
   const m = M.updatedByMya({ name: "Ana Lopez", date: "2026-10-22", startTime: "14:00", service: "Gel-X", length: "Medium", artLevel: "Level 2", soakoff: "foreign", pedicure: "yes", pedicureType: "Gel pedicure", pediFrench: true });

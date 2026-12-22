@@ -128,20 +128,24 @@ export function buildClientRhythm(bookings, today) {
     if (!b?.date || b.refunded || isBlock(b)) continue;
     const key = personKey(b);
     if (!key) continue;
-    const c = people.get(key) ?? { key, name: b.name, phone: key.startsWith("name:") ? null : key, dates: new Set(), next: null };
+    const c = people.get(key) ?? { key, name: b.name, phone: key.startsWith("name:") ? null : key, dates: new Set(), ids: {}, next: null };
     if (b.date >= today) {
       if (!b.no_show && (!c.next || b.date < c.next)) c.next = b.date;
-    } else if (!b.no_show) c.dates.add(b.date);
+    } else if (!b.no_show) {
+      c.dates.add(b.date);
+      c.ids[b.date] = b.id;
+    }
     people.set(key, c);
   }
 
-  const list = [...people.values()].map(({ dates, ...c }) => {
+  const list = [...people.values()].map(({ dates, ids, ...c }) => {
     const d = [...dates].sort();
     const last = d[d.length - 1] ?? null;
     return {
       ...c,
       visits: d.length,
       lastVisit: last,
+      lastId: last ? ids[last] ?? null : null,
       daysSince: last ? daysBetweenDates(last, today) : null,
       avgGap: d.length > 1 ? Math.round(daysBetweenDates(d[0], last) / (d.length - 1)) : null,
     };

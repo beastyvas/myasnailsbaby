@@ -95,7 +95,7 @@ export default function PrivacyPolicy({ today = "" }) {
                 <ul className="list-disc list-inside space-y-1 ml-4">
                   <li><strong>Transactional:</strong> Booking confirmations, reminders, cancellation and rescheduling notifications</li>
                   <li><strong>Service Updates:</strong> Changes to appointment times, policy updates</li>
-                  <li><strong>Promotional:</strong> Occasional offers inviting you back if it has been a while since your last visit. These are the only messages affected by an opt-out — reply STOP and they stop, while confirmations and reminders for appointments you booked keep coming.</li>
+                  <li><strong>Promotional:</strong> A note when you are due for your next set, only if you ticked the optional box when booking. These are the only messages affected by an opt-out — reply STOP and they stop, while confirmations and reminders for appointments you booked keep coming.</li>
                 </ul>
               </div>
               <div>

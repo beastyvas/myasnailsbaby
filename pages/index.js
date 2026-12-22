@@ -260,6 +260,7 @@ export default function Home({ gallery = [], today = "" }) {
     const pedicureType = data.get("pedicureType") || "";
     // Only counts when a pedicure is actually being booked.
     const pedi_french = pedicure === "yes" && data.get("pediFrench") ? "yes" : "no";
+    const marketing_ok = data.get("marketingOk") ? "yes" : "no";
     const bookingNails = data.get("bookingNails") || "no";
     // Same id the inspo photos were uploaded under, so their paths resolve.
     const bookingId = bookingIdOnce();
@@ -272,7 +273,7 @@ export default function Home({ gallery = [], today = "" }) {
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error("Booking failed");
 
-      const bookingMetadata = { booking_id: bookingId, name, instagram, phone, service, artLevel, date, start_time, length, notes, returning, pedicure_type: pedicureType, booking_nails: bookingNails, pedi_french, duration: durationHours, soakoff, referral, pedicure, email, inspo_urls: encodeInspoPaths(inspoPaths) };
+      const bookingMetadata = { booking_id: bookingId, name, instagram, phone, service, artLevel, date, start_time, length, notes, returning, pedicure_type: pedicureType, booking_nails: bookingNails, pedi_french, duration: durationHours, soakoff, referral, pedicure, email, marketing_ok, inspo_urls: encodeInspoPaths(inspoPaths) };
 
       const stripeRes = await fetch("/api/create-checkout-session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingMetadata }) });
       const stripeJson = await stripeRes.json();
@@ -871,6 +872,15 @@ export default function Home({ gallery = [], today = "" }) {
                       I agree to receive automated appointment-related text messages from Mya&apos;s Nails Baby (confirmations, reminders, updates) at the phone number provided. Message frequency varies. Message and data rates may apply. Reply STOP to opt out, HELP for help. I agree to the{" "}
                       <Link href="/terms" className="text-rose-800 underline hover:text-rose-900">Terms of Service</Link> and{" "}
                       <Link href="/privacy" className="text-rose-800 underline hover:text-rose-900">Privacy Policy</Link>.
+                    </span>
+                  </label>
+                  {/* Separate, optional and unticked on purpose: marketing
+                      texts need their own yes, and can't be a condition of
+                      booking. */}
+                  <label className="flex items-start gap-3 cursor-pointer">
+                    <input type="checkbox" name="marketingOk" className="mt-1 w-4 h-4 border-stone-300 accent-rose-800 flex-shrink-0" />
+                    <span className="text-sm text-stone-700 leading-relaxed">
+                      <strong>Text me when I&apos;m due for my next set (optional).</strong> I agree to receive automated marketing texts from Mya&apos;s Nails Baby at the phone number provided. Not required to book. Reply STOP to opt out.
                     </span>
                   </label>
                   <label className="flex items-start gap-3 cursor-pointer">

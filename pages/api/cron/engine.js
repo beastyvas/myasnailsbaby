@@ -1,10 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
-import { checkQuota, normalizePhone, sendSms, textbeltConfigured } from "@/utils/sms";
-import { EXTRA_TEXTS_ENABLED, GROWTH_ENABLED } from "@/utils/features";
+import { checkQuota, normalizePhone, sendSms, stopRepliesReady, textbeltConfigured } from "@/utils/sms";
+import { EXTRA_TEXTS_ENABLED, REBOOK_NUDGE_ENABLED, REVIEW_ASK_ENABLED } from "@/utils/features";
 import { sweepInspoOrphans } from "@/utils/inspoSweep";
 import { hoursSince, hoursUntil, todayVegas, vegasParts } from "@/utils/time";
 import * as M from "@/utils/messages";
 import { canRemind } from "@/utils/reminders";
+import { clientsDue } from "@/utils/rebook";
 import {
   dueFor24hReminder,
   dueForDayOf,
@@ -30,12 +31,12 @@ const LOOKBACK_DAYS = 120;
  *
  *   · 24h reminder        — appointments 6–26h out
  *   · day-of reminder     — appointments 0–6h out         (EXTRA_TEXTS_ENABLED)
- *   · review request      — 2–24h after the appointment ended (EXTRA_TEXTS_ENABLED)
- *   · rebooking nudge     — at the fill interval, before they drift (GROWTH_ENABLED)
+ *   · review request      — 2–24h after the appointment ended (REVIEW_ASK_ENABLED)
+ *   · rebooking nudge     — at the fill interval, clients who opted in (REBOOK_NUDGE_ENABLED)
  *   · checkout recovery   — 30 min after a checkout was started and dropped (EXTRA_TEXTS_ENABLED)
  *
- * Mya only wants the confirmation (sent from the webhook) and the day-before
- * reminder, so everything flagged above is currently off.
+ * The confirmation is sent from the webhook. See utils/features.js for which
+ * of the flagged ones are on.
  *
  * Those windows are wide on purpose. This job is scheduled hourly and does
  * not run hourly — GitHub throttles free-tier cron to every 2–4 hours — so
@@ -72,10 +73,10 @@ export default async function handler(req, res) {
   const vegasHour = Number(vegasParts(new Date(now)).time.slice(0, 2));
   const quiet = isQuietHour(vegasHour);
 
-  const [{ data: bookings, error }, { data: settings }, { data: optOuts }] = await Promise.all([
+  const [{ data: bookings, error }, { data: settings }, { data: optOuts, error: optOutErr }] = await Promise.all([
     supabase
       .from("bookings")
-      .select("id, name, phone, service, date, start_time, end_time, paid, confirmed, refunded, no_show, session_id")
+      .select("id, name, phone, service, date, start_time, end_time, paid, confirmed, refunded, no_show, session_id, created_at, marketing_ok, referral")
       .gte("date", since),
     supabase
       .from("settings")
@@ -93,7 +94,7 @@ export default async function handler(req, res) {
   // A missing settings row shouldn't silence the automations.
   const reviewsOn = settings?.reviews_enabled ?? true;
   const rebookOn = settings?.rebook_enabled ?? true;
-  const rebookWeeks = settings?.rebook_after_weeks ?? 3;
+  const rebookWeeks = settings?.rebook_after_weeks ?? 4;
   const optedOut = new Set((optOuts || []).map((o) => o.phone));
 
   // A booking only counts as real if it was paid for and not refunded away.
@@ -174,7 +175,7 @@ export default async function handler(req, res) {
   // nails is the moment they'll actually do it. No link on purpose: the ask
   // tells them what to search, which works before the Business Profile has
   // a short link and doesn't trip Textbelt's link filter.
-  if (EXTRA_TEXTS_ENABLED && reviewsOn) {
+  if (REVIEW_ASK_ENABLED && reviewsOn) {
     for (const b of live) {
       if (b.no_show) continue;
       const sinceEnd = hoursSince(b.date, b.end_time || b.start_time, now);
@@ -193,38 +194,23 @@ export default async function handler(req, res) {
   // than to a client going quiet. It lands weeks before the reactivation
   // campaign would — catching someone while they still love their set and
   // will rebook at full price, instead of winning them back at a discount.
-  // GROWTH_ENABLED sits outside the settings toggle on purpose: while the
-  // switch is off, nothing in the dashboard can turn this back on by accident.
-  if (GROWTH_ENABLED && rebookOn) {
-    const hasUpcoming = new Set(
-      live.filter((b) => b.date >= today && !b.no_show).map((b) => b.phone)
-    );
-
-    // Nudge off their most recent visit only — an older one would double-text.
-    const lastVisit = new Map();
-    for (const b of live) {
-      if (b.date > today || b.no_show) continue;
-      const prev = lastVisit.get(b.phone);
-      if (!prev || b.date > prev.date) lastVisit.set(b.phone, b);
-    }
-
+  //
+  // Marketing, so it needs their opt-in, a readable opt-out list, and a way
+  // for STOP to reach us. Missing any of those, it doesn't send.
+  if (REBOOK_NUDGE_ENABLED && rebookOn && !optOutErr && stopRepliesReady()) {
     const dueDays = rebookWeeks * 7;
-    for (const b of lastVisit.values()) {
-      if (hasUpcoming.has(b.phone)) continue; // already coming back
-      // Opt-outs are stored normalized; booking phones are stored as typed.
-      if (optedOut.has(normalizePhone(b.phone))) continue;
-
-      const sinceVisit = hoursSince(b.date, b.start_time, now) / 24;
+    for (const c of clientsDue({ bookings: bookings || [], optedOut, dueDays, today })) {
+      if (!c.consented || c.maybeActive) continue;
       // Multi-day window; sms_log stops repeats, so the only thing a wider
       // window changes is whether a scheduler outage loses the nudge.
-      if (!dueForRebook(sinceVisit, dueDays)) continue;
+      if (!dueForRebook(c.daysSince, dueDays)) continue;
 
       await sendOnce(
-        b,
+        { id: c.bookingId, phone: c.phone },
         "rebook_nudge",
-        M.rebookNudge({ name: b.name, weeks: rebookWeeks }),
-        // Promotional, unlike the reminders — replies must reach
-        // /api/sms-reply so a STOP is honored without Mya reading it.
+        M.rebookNudge({ name: c.name, weeks: rebookWeeks }),
+        // Replies must reach /api/sms-reply so a STOP is honored without Mya
+        // reading it.
         { listenForReplies: true }
       );
     }

@@ -10,10 +10,11 @@ import { bookingCharge, shortAgo, summarizeClient } from "@/utils/clientSummary"
 import { feeLabel, noShowFee } from "@/utils/noShow";
 import { normalizePhone } from "@/utils/sms";
 import { BOOKABLE_SERVICES, DEPOSIT_CENTS, LENGTH_OPTIONS, formatPrice, quoteBooking, serviceLabel } from "@/utils/pricing";
-import { EXTRA_TEXTS_ENABLED, GROWTH_ENABLED } from "@/utils/features";
+import { GROWTH_ENABLED, REBOOK_NUDGE_ENABLED, REVIEW_ASK_ENABLED } from "@/utils/features";
 import { hoursUntil, todayVegas, vegasParts } from "@/utils/time";
 import Logo from "@/components/Logo";
 import MoneyTab from "@/components/MoneyTab";
+import DueClients from "@/components/DueClients";
 import LinkTest from "@/components/LinkTest";
 import NumbersTab from "@/components/NumbersTab";
 import { CloseOutForm, CollectedLine, TrackingCard } from "@/components/CloseOut";
@@ -555,7 +556,7 @@ export default function Dashboard() {
   const [automations, setAutomations] = useState({
     reviews_enabled: true,
     rebook_enabled: true,
-    rebook_after_weeks: 3,
+    rebook_after_weeks: 4,
   });
   const [savingAutomations, setSavingAutomations] = useState(false);
   const [autoStatus, setAutoStatus] = useState(null);
@@ -651,7 +652,7 @@ export default function Dashboard() {
       setAutomations({
         reviews_enabled: data.reviews_enabled ?? true,
         rebook_enabled: data.rebook_enabled ?? true,
-        rebook_after_weeks: data.rebook_after_weeks ?? 3,
+        rebook_after_weeks: data.rebook_after_weeks ?? 4,
       });
     }
   }
@@ -665,7 +666,7 @@ export default function Dashboard() {
     const payload = {
       reviews_enabled: !!automations.reviews_enabled,
       rebook_enabled: !!automations.rebook_enabled,
-      rebook_after_weeks: clamp(automations.rebook_after_weeks, 1, 12, 3),
+      rebook_after_weeks: clamp(automations.rebook_after_weeks, 1, 12, 4),
     };
     const { error } = await supabase
       .from("settings")
@@ -1455,6 +1456,7 @@ export default function Dashboard() {
                 onGoTo={setActiveTab}
               />
             )}
+            <DueClients />
 
             {/* Stats Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -2637,7 +2639,7 @@ export default function Dashboard() {
               <div className="space-y-4">
                 {/* Review ask: hidden while extra texts are off, same as the
                     rebooking nudge below. */}
-                {EXTRA_TEXTS_ENABLED && (
+                {REVIEW_ASK_ENABLED && (
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input type="checkbox" checked={automations.reviews_enabled}
                     onChange={(e) => setAutomations({ ...automations, reviews_enabled: e.target.checked })}
@@ -2652,7 +2654,7 @@ export default function Dashboard() {
                 {/* Rebooking nudge: hidden while the growth switch is off,
                     so the control doesn't sit there implying it does
                     something. The setting itself is untouched underneath. */}
-                {GROWTH_ENABLED && (
+                {REBOOK_NUDGE_ENABLED && (
                   <>
                     <label className="flex items-start gap-3 cursor-pointer">
                       <input type="checkbox" checked={automations.rebook_enabled}
@@ -2660,7 +2662,11 @@ export default function Dashboard() {
                         className="w-4 h-4 accent-rose-800 mt-0.5" />
                       <span className="text-sm text-stone-700 leading-relaxed">
                         <strong className="text-stone-900">Nudge them for a fill</strong> when their set is due.
-                        This one catches people at full price, before they drift far enough to need a discount.
+                        Only goes to clients who ticked the box for it when they booked. The rest are in your
+                        &ldquo;due for a fill&rdquo; list on Overview.
+                        {autoStatus?.ok && !autoStatus.stopReady && (
+                          <span className="block mt-1 text-red-700">Paused: STOP replies aren&rsquo;t set up yet. Let Nick know.</span>
+                        )}
                       </span>
                     </label>
                     <div className="pt-1">

@@ -132,6 +132,7 @@ export default async function handler(req, res) {
   email: bookingMetadata.email ?? null,
   spa_pedi: bookingMetadata.spa_pedi ?? "no",
   pedi_french: bookingMetadata.pedi_french === "yes" ? "yes" : "no",
+  marketing_ok: bookingMetadata.marketing_ok === "yes" ? "yes" : "no",
   quoted_cents: quotedCents == null ? "" : String(quotedCents),
   // Storage paths for the client's inspo photos, comma-joined. They were
   // uploaded before checkout because the booking row doesn't exist yet —

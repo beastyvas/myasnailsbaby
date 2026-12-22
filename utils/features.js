@@ -6,29 +6,35 @@
  */
 
 /**
- * Growth features: the rebooking nudge and the reactivation campaign.
+ * The automatic rebooking nudge, a few weeks after a visit.
  *
- * OFF. Turned off deliberately, not because anything is broken — the code is
- * complete, tested and working. Flip this to `true` and all of it comes back:
- * the Reactivate tab, the campaign endpoint, the "you're due for a fill"
- * text, and the settings that control them.
+ * ON. Only reaches clients who ticked the optional marketing box when they
+ * booked (bookings.marketing_ok), and only while STOP replies can be honored.
+ * Everyone else is in the "due for a fill" list on the dashboard, for Mya to
+ * text herself. She can turn it off in Settings.
+ */
+export const REBOOK_NUDGE_ENABLED = true;
+
+/**
+ * The review ask a couple of hours after a visit.
  *
- * Deliberately a single named constant rather than commenting out four call
- * sites, so restoring it is a one-line diff instead of an archaeology
- * exercise.
+ * OFF until Mya's Google review link is in.
+ */
+export const REVIEW_ASK_ENABLED = false;
+
+/**
+ * The reactivation campaign: a discount texted to clients who drifted away.
  *
- * Appointment reminders aren't covered by this switch — see EXTRA_TEXTS_ENABLED.
+ * OFF. Turned off deliberately, not because anything is broken. Flip this to
+ * `true` and the Reactivate tab, the endpoint and its settings come back.
+ * Before doing that: it texts people who never agreed to marketing texts.
  */
 export const GROWTH_ENABLED = false;
 
 /**
- * Automated client texts beyond the essentials: the review ask after a visit,
- * the "see you today" text a few hours before, and the abandoned-checkout
- * nudge.
- *
- * OFF. Mya only wants clients to get two texts: the booking confirmation and
- * the reminder the day before. Those two always run. Flip this to `true` to
- * bring the other three back.
+ * The "see you today" text a few hours before, and the abandoned-checkout
+ * nudge. OFF: Mya doesn't want them. The booking confirmation and the
+ * day-before reminder always run.
  */
 export const EXTRA_TEXTS_ENABLED = false;
 

@@ -365,6 +365,7 @@ if (conflicts && conflicts.length > 0) {
       // none, never [""] — an empty string in the array renders as a broken
       // image on Mya's dashboard.
       inspo_urls: decodeInspoPaths(md.inspo_urls),
+      marketing_ok: md.marketing_ok === "yes",
       paid: true,
       confirmed: true,
       session_id: session.id,
@@ -376,6 +377,7 @@ if (conflicts && conflicts.length > 0) {
     // without each one.
     const OPTIONAL_COLUMNS = {
       inspo_urls: "run supabase/migrations/add_inspo.sql; saved without the inspo photos",
+      marketing_ok: "run supabase/migrations/add_marketing_ok.sql; no rebooking nudge for them",
       pedi_french: "run supabase/migrations/add_pedi_french.sql; the choice went into the notes instead",
     };
     let row = { ...insert };
