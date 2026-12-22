@@ -4,6 +4,7 @@ import { EXTRA_TEXTS_ENABLED, GROWTH_ENABLED } from "@/utils/features";
 import { sweepInspoOrphans } from "@/utils/inspoSweep";
 import { hoursSince, hoursUntil, todayVegas, vegasParts } from "@/utils/time";
 import * as M from "@/utils/messages";
+import { canRemind } from "@/utils/reminders";
 import {
   dueFor24hReminder,
   dueForDayOf,
@@ -74,7 +75,7 @@ export default async function handler(req, res) {
   const [{ data: bookings, error }, { data: settings }, { data: optOuts }] = await Promise.all([
     supabase
       .from("bookings")
-      .select("id, name, phone, service, date, start_time, end_time, paid, confirmed, refunded, no_show")
+      .select("id, name, phone, service, date, start_time, end_time, paid, confirmed, refunded, no_show, session_id")
       .gte("date", since),
     supabase
       .from("settings")
@@ -144,8 +145,11 @@ export default async function handler(req, res) {
   }
 
   // ── upcoming: the two reminders ───────────────────────────────────────
-  for (const b of live) {
-    if (b.no_show) continue;
+  // Not `live`: appointments Mya adds by hand are never `confirmed` (that flag
+  // means a deposit cleared through Stripe), but those clients still get the
+  // day-before text. See utils/reminders.js.
+  for (const b of bookings || []) {
+    if (!canRemind(b, today)) continue;
     const until = hoursUntil(b.date, b.start_time, now);
     if (until === null || until <= 0) continue;
 
@@ -153,9 +157,9 @@ export default async function handler(req, res) {
       await sendOnce(
         b,
         "reminder_24h",
-        M.reminder24h({ name: b.name, date: b.date, startTime: b.start_time })
+        M.reminder24h({ name: b.name, date: b.date, startTime: b.start_time, deposit: b.confirmed || b.paid })
       );
-    } else if (EXTRA_TEXTS_ENABLED && dueForDayOf(until)) {
+    } else if (EXTRA_TEXTS_ENABLED && b.confirmed && dueForDayOf(until)) {
       await sendOnce(
         b,
         "reminder_day_of",

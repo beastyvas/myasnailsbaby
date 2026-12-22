@@ -40,13 +40,14 @@ export function bookingConfirmation({ name, date, startTime }) {
   );
 }
 
-/** 23–25 hours out. Carries the policies so nobody is surprised at the chair. */
-export function reminder24h({ name, date, startTime }) {
+/** The day before. Carries the policies so nobody is surprised at the chair —
+ *  minus the deposit line for someone Mya booked without taking one. */
+export function reminder24h({ name, date, startTime, deposit = true }) {
   return (
     `Hi ${firstName(name)}! Reminder from ${BRAND} — your appointment is tomorrow, ` +
     `${prettyDate(date)} at ${to12h(startTime)}.\n` +
     `📍 ${studioAddressFor(date, { withUnit: true })}\n` +
-    `Please arrive on time. Deposits are non-refundable and no extra guests please.\n` +
+    `Please arrive on time. ${deposit ? "Deposits are non-refundable and no extra guests please." : "No extra guests please."}\n` +
     `DM ${IG} if anything changes!`
   );
 }

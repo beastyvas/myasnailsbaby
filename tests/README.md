@@ -19,6 +19,8 @@ machine they were on was rebuilt. That is why they are in the repo.
 | `inspoSweep` | The only code here that deletes a client's file. Written the paranoid way round — most of it asserts that **nothing** was deleted. |
 | `uploadInspo` | The real upload route. Asserts bad input never reaches storage, not merely that it returns a 4xx. |
 | `numbers` | The Numbers tab. A missing price or missing hours is never counted as zero, and a regular rebooked without a phone number is never listed as lost. |
+| `reminders` | The real hourly job: who gets the day-before text, including clients Mya adds herself, and who must not. |
+| `cleanupAvailability` | The public clean-up route. Nothing a caller sends can delete an upcoming open day. |
 | `policy` | The client-facing promises. No page may promise a refund or a credit, the parked cancel flow stays off, and flipping the flag brings it back. |
 
 ## Writing one

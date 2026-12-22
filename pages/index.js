@@ -219,13 +219,10 @@ export default function Home({ gallery = [], today = "" }) {
       const validDates = data.map((d) => d.date).filter((date) => date >= minDateStr);
       setAvailableDates([...new Set(validDates)]);
 
-      const pastDates = data.map((d) => d.date).filter((date) => date < minDateStr);
-      if (pastDates.length > 0) {
-        fetch("/api/cleanup-old-availability", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ dates: pastDates }),
-        }).catch(err => console.error("Cleanup error:", err));
+      // Only a nudge: the server works out for itself which days have passed.
+      if (data.some((d) => d.date < minDateStr)) {
+        fetch("/api/cleanup-old-availability", { method: "POST" })
+          .catch(err => console.error("Cleanup error:", err));
       }
     };
     fetchAvailableDates();

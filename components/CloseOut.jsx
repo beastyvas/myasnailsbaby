@@ -169,7 +169,7 @@ export function TrackingCard({ todos, onSaved, onGoTo }) {
         <div className="mt-5 flex items-start justify-between gap-4">
           <p className="text-sm text-stone-700">
             <strong className="text-stone-900">Get a phone number for {missingNumbers.join(", ")}.</strong>{" "}
-            They&rsquo;re booked without one, so we can&rsquo;t text them or tell when they stop coming.
+            They&rsquo;re booked without one, so they won&rsquo;t get the day-before reminder, and we can&rsquo;t tell when they stop coming.
           </p>
           <button onClick={() => onGoTo("appointments")} className="text-sm font-semibold text-rose-800 flex-shrink-0">Add</button>
         </div>

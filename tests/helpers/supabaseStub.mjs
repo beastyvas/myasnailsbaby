@@ -13,13 +13,37 @@ export function setUploadResult(r) {
   uploadResult = r;
 }
 
+/** What a select on each table returns, e.g. tables.bookings = [row]. */
+export const tables = {};
+
 export function reset() {
   calls.length = 0;
+  for (const t of Object.keys(tables)) delete tables[t];
   uploadResult = { error: null };
+}
+
+/** A chainable table query. Records every step, resolves when awaited. */
+function query(table) {
+  const call = { op: "query", table, steps: [] };
+  calls.push(call);
+  const q = new Proxy({}, {
+    get(_, step) {
+      if (step === "then") {
+        const p = Promise.resolve({ data: tables[table] ?? null, error: null });
+        return p.then.bind(p);
+      }
+      return (...args) => {
+        call.steps.push([step, ...args]);
+        return q;
+      };
+    },
+  });
+  return q;
 }
 
 export function createClient() {
   return {
+    from: query,
     storage: {
       from(bucket) {
         return {
