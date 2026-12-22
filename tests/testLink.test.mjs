@@ -42,9 +42,25 @@ await handler({ method: "POST", cookies: {}, body: { phone: "7025550134" } }, re
 eq("logged out: refused", status, 401);
 ok("logged out: nothing sent", !sent.some((s) => s.url.includes("textbelt")));
 
+const body = async (msg) => { sent = []; reply = { success: true }; await sendSms("7025550134", msg); return sent[0].body.message; };
+const URL_ = "https://www.myasnailsbaby.com/reschedule";
+ok("Mya's own link is kept", (await body(`Move it: ${URL_}\nThanks`)).includes(URL_));
+for (const bad of ["https://evil.com/x", "evil.com", "https://myasnailsbaby.com.evil.com/x", "https://myasnailsbaby.com@evil.com", "https://evil.com/myasnailsbaby.com", "http://www.evil.com"]) {
+  eq(`removed: ${bad}`, await body(`Hi ${bad} ok`), "Hi ok");
+}
+
+// Refused after all: the client still gets the text, minus the link.
+const { bookingConfirmation } = await import("../utils/messages.js");
+const day = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const far = bookingConfirmation({ name: "Ana", date: day(10), startTime: "10:00" });
 sent = [];
-reply = { success: true };
-await sendSms("7025550134", "Hi https://www.myasnailsbaby.com");
-ok("ordinary texts still lose their links", !/myasnailsbaby\.com/.test(sent[0].body.message));
+reply = { success: false, error: "URLs not allowed" };
+await sendSms("7025550134", far);
+eq("a refused link is retried once", sent.length, 2);
+ok("the retry has no link but keeps the rest", !/http|myasnailsbabycom/.test(sent[1].body.message) && /confirmed/.test(sent[1].body.message));
+
+ok("confirmation carries the reschedule link", far.includes(URL_));
+ok("stays within three segments", far.length < 480, String(far.length));
+ok("no link when it's already too late to reschedule", !bookingConfirmation({ name: "Ana", date: day(1), startTime: "10:00" }).includes("http"));
 
 done();

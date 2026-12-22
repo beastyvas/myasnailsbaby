@@ -19,11 +19,10 @@ Get a key at [textbelt.com](https://textbelt.com) — it's pay-per-text, no
 monthly line, which suits a single-chair shop with quiet months. Credits are
 bought in bundles and don't expire.
 
-**About links:** Textbelt blocks messages containing URLs until your sending
-domain is whitelisted by them. Every outbound message is currently written
-without one, and `utils/sms.js` strips any that slip in. Once
-myasnailsbaby.com is approved, flip `ALLOW_LINKS` to `true` at the top of
-that file — nothing else needs to change.
+**About links:** Textbelt blocks links until it approves the key. It approved
+Mya's in December 2026, for myasnailsbaby.com only, so `utils/sms.js` removes
+links to anywhere else. A new key needs approving again at
+textbelt.com/whitelist. "Send test link" in Settings shows whether it worked.
 
 ### Everything else
 

@@ -8,19 +8,12 @@
 const TEXTBELT_ENDPOINT = "https://textbelt.com/text";
 const TEXTBELT_QUOTA_ENDPOINT = "https://textbelt.com/quota";
 
-/** Links are off.
+/** The only site a text may link to.
  *
- *  Textbelt refuses messages containing URLs until the sending domain is
- *  whitelisted, and that approval isn't ours to grant. Rather than discover
- *  it one failed send at a time, every outbound message is stripped of links
- *  before it goes out. Flip this to true once myasnailsbaby.com is approved
- *  and links start flowing again — nothing else needs to change. */
-const ALLOW_LINKS = false;
-
-/** Everything from "http" to the next space. Only ever used with .replace(),
- *  never .test() — a /g regex keeps state between .test() calls. */
-const URL_PATTERN = /https?:\/\/\S+/g;
-
+ *  Textbelt refuses links until it approves the key. It approved Mya's on the
+ *  promise that we only link to her own site, so this holds us to it: any
+ *  other link (say, one typed into a client's name) is still removed. */
+const OWN_LINK = /^(?:https:\/\/)?(?:www\.)?myasnailsbaby\.com(?![\w.@:-])/i;
 
 /**
  * The Textbelt API key.
@@ -54,19 +47,17 @@ export function siteUrl() {
   );
 }
 
-/** The same message with nothing Textbelt could read as a link.
- *
- *  Mya's Textbelt key isn't whitelisted for links, so texts never carry one —
- *  not a full URL, not a bare "name.com", and no "dot com" workaround either.
- *  None of the templates in utils/messages.js contain a link; this only
- *  catches one that slips in later (or arrives in data), and removes it
- *  outright rather than sending something Textbelt will refuse. */
-export function stripLinks(message) {
+/** The same message with every link taken out, except to Mya's own site
+ *  when `keepOwn` is set. Links are removed outright, never rewritten. */
+export function stripLinks(message, { keepOwn = false } = {}) {
+  const drop = (m) => (keepOwn && OWN_LINK.test(m) ? m : "");
   return String(message)
-    .replace(URL_PATTERN, "")
-    // bare domains: "name.com", "www.site.co" (letters both sides, no space,
-    // so sentences, prices and times are untouched)
-    .replace(/\b(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}\b/g, (m) => (/[A-Za-z]\.[A-Za-z]/.test(m) ? "" : m))
+    // Whole links, then bare domains: "name.com", "www.site.co" (letters both
+    // sides, no space, so sentences, prices and times are untouched).
+    .replace(
+      /https?:\/\/\S+|\b(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}\b/g,
+      (m) => (/^https?:|[A-Za-z]\.[A-Za-z]/.test(m) ? drop(m) : m)
+    )
     .replace(/[ \t]{2,}/g, " ")
     .replace(/ +([,.!?])/g, "$1")
     // collapse the blank lines a removed link can leave behind
@@ -92,7 +83,7 @@ function isLinkRejection(error) {
  * Send one text.
  *
  * @param {string} phone   any human format — normalized here
- * @param {string} message body; links are removed while ALLOW_LINKS is false
+ * @param {string} message body; links to anywhere but Mya's site are removed
  * @param {{ listenForReplies?: boolean }} opts
  *        listenForReplies asks Textbelt to POST replies to /api/sms-reply so
  *        STOP is honored without Mya having to read the message. Required on
@@ -106,7 +97,7 @@ export async function sendSms(phone, message, opts = {}) {
     return false;
   }
 
-  const body = ALLOW_LINKS ? message : stripLinks(message);
+  const body = stripLinks(message, { keepOwn: true });
 
   // No key configured.
   //

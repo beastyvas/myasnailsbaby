@@ -7,21 +7,24 @@
  *  where a change lands everywhere it should.
  *
  *  Rules that apply to all of them:
- *   · No links. Textbelt refuses messages containing URLs until the sending
- *     domain is whitelisted, so the call to action is always a code, a search
- *     term, or a DM — all of which work from a lock screen.
+ *   · Links only to myasnailsbaby.com. That's what Textbelt approved, and
+ *     utils/sms.js removes any other. If Textbelt still refuses one, the text
+ *     is resent without it, so the wording has to make sense either way.
  *   · Promotional messages carry an opt-out line. Transactional ones don't
  *     need it and shouldn't waste characters on it.
  *   · Keep them under ~480 characters. Textbelt bills per 160-character
  *     segment, so a stray sentence costs real money on every send.
  */
 
-import { prettyDate, to12h } from "./time.js";
+import { hoursUntil, prettyDate, to12h } from "./time.js";
 import { studioAddressFor } from "./location.js";
 import { serviceLabel } from "./pricing.js";
 import { feeLabel } from "./noShow.js";
 export const BRAND = "Mya's Nails Baby";
 export const IG = "@myasnailsbaby";
+const RESCHEDULE_URL = "https://www.myasnailsbaby.com/reschedule";
+/** Matches the check in pages/api/reschedule-booking.js. */
+const RESCHEDULE_CUTOFF_HOURS = 48;
 
 export function firstName(full) {
   return String(full ?? "").trim().split(/\s+/)[0] || "love";
@@ -29,12 +32,18 @@ export function firstName(full) {
 
 /* ─────────────────────────── to the client ─────────────────────────── */
 
-/** Sent the moment Stripe reports payment. */
+/** Sent the moment Stripe reports payment.
+ *
+ *  The reschedule link goes here and not in the day-before reminder: the page
+ *  refuses changes inside 48 hours, so by reminder time it's a dead end. Same
+ *  reason it's left off when the appointment is already that close. */
 export function bookingConfirmation({ name, date, startTime }) {
+  const canMove = hoursUntil(date, startTime) > RESCHEDULE_CUTOFF_HOURS;
   return (
     `Hey love! Your appointment with Mya is confirmed for ${prettyDate(date)} ` +
     `at ${to12h(startTime)} 💅\n` +
     `📍 ${studioAddressFor(date, { withUnit: true })}\n` +
+    (canMove ? `Reschedule online up to 48 hours before: ${RESCHEDULE_URL}\n` : "") +
     `DM ${IG} if you need anything!\n` +
     `Reply STOP to unsubscribe.`
   );

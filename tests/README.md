@@ -21,7 +21,7 @@ machine they were on was rebuilt. That is why they are in the repo.
 | `numbers` | The Numbers tab. A missing price or missing hours is never counted as zero, and a regular rebooked without a phone number is never listed as lost. |
 | `reminders` | The real hourly job: who gets the day-before text, including clients Mya adds herself, and who must not. |
 | `cleanupAvailability` | The public clean-up route. Nothing a caller sends can delete an upcoming open day. |
-| `testLink` | The dashboard's link test. Refused when logged out, and ordinary texts still never carry a link. |
+| `testLink` | The dashboard's link test. Refused when logged out, and texts only ever link to Mya's own site. |
 | `policy` | The client-facing promises. No page may promise a refund or a credit, the parked cancel flow stays off, and flipping the flag brings it back. |
 
 ## Writing one
