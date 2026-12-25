@@ -7,7 +7,7 @@ import { trackEvent } from "@/utils/analytics";
 
 export default function SuccessPage() {
   const router = useRouter();
-  const { session_id } = router.query;
+  const { session_id, free } = router.query;
 
   const [loading, setLoading] = useState(true);
   const [wasConfirmed, setWasConfirmed] = useState(false);
@@ -27,6 +27,17 @@ export default function SuccessPage() {
     const hour12 = hour % 12 === 0 ? 12 : hour % 12;
     return `${hour12}:${minuteStr || "00"}${suffix}`;
   };
+
+  // Booked with a giveaway code: already saved, and there's no Stripe session.
+  useEffect(() => {
+    if (!free) return;
+    try {
+      setBookingDetails(JSON.parse(sessionStorage.getItem("free_booking")));
+    } catch {
+      // The page still says they're booked, just without the details.
+    }
+    setLoading(false);
+  }, [free]);
 
   useEffect(() => {
     if (!session_id) return;
@@ -176,8 +187,8 @@ export default function SuccessPage() {
 
                 {/* Deposit */}
                 <div className="border-t border-stone-200 pt-4 flex justify-between items-center">
-                  <span className="text-stone-600 text-sm">Deposit Paid</span>
-                  <span className="text-stone-900 font-bold">$20 ✓</span>
+                  <span className="text-stone-600 text-sm">{free ? "Deposit" : "Deposit Paid"}</span>
+                  <span className="text-stone-900 font-bold">{free ? "Covered by your code ✓" : "$20 ✓"}</span>
                 </div>
               </div>
             )}

@@ -76,7 +76,7 @@ export default async function handler(req, res) {
   const [{ data: bookings, error }, { data: settings }, { data: optOuts, error: optOutErr }] = await Promise.all([
     supabase
       .from("bookings")
-      .select("id, name, phone, service, date, start_time, end_time, paid, confirmed, refunded, no_show, session_id, created_at, marketing_ok, referral")
+      .select("id, name, phone, service, date, start_time, end_time, paid, confirmed, refunded, no_show, session_id, created_at, marketing_ok, referral, deposit_waived")
       .gte("date", since),
     supabase
       .from("settings")
@@ -158,7 +158,7 @@ export default async function handler(req, res) {
       await sendOnce(
         b,
         "reminder_24h",
-        M.reminder24h({ name: b.name, date: b.date, startTime: b.start_time, deposit: b.confirmed || b.paid })
+        M.reminder24h({ name: b.name, date: b.date, startTime: b.start_time, deposit: b.paid || (b.confirmed && !b.deposit_waived) })
       );
     } else if (EXTRA_TEXTS_ENABLED && b.confirmed && dueForDayOf(until)) {
       await sendOnce(

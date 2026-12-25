@@ -29,7 +29,10 @@ function query(table) {
   const q = new Proxy({}, {
     get(_, step) {
       if (step === "then") {
-        const p = Promise.resolve({ data: tables[table] ?? null, error: null });
+        // A function gets the recorded steps, for tables a test needs to behave
+        // differently per query. It returns { data, error }.
+        const t = tables[table];
+        const p = Promise.resolve(typeof t === "function" ? t(call.steps) : { data: t ?? null, error: null });
         return p.then.bind(p);
       }
       return (...args) => {
@@ -44,6 +47,7 @@ function query(table) {
 export function createClient() {
   return {
     from: query,
+    rpc: (name) => query(name),
     storage: {
       from(bucket) {
         return {

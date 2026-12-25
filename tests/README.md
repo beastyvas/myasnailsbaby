@@ -22,6 +22,7 @@ machine they were on was rebuilt. That is why they are in the repo.
 | `reminders` | The real hourly job: who gets the day-before text, including clients Mya adds herself, and who must not. |
 | `cleanupAvailability` | The public clean-up route. Nothing a caller sends can delete an upcoming open day. |
 | `rebook` | Who gets the rebooking nudge. Nobody without the marketing opt-in, nobody already booked, nobody who said STOP. |
+| `depositCodes` | Giveaway codes: work once, never burned without a booking, never charge anyone. |
 | `testLink` | The dashboard's link test. Refused when logged out, and texts only ever link to Mya's own site. |
 | `policy` | The client-facing promises. No page may promise a refund or a credit, the parked cancel flow stays off, and flipping the flag brings it back. |
 

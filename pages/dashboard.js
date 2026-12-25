@@ -15,6 +15,7 @@ import { hoursUntil, todayVegas, vegasParts } from "@/utils/time";
 import Logo from "@/components/Logo";
 import MoneyTab from "@/components/MoneyTab";
 import DueClients from "@/components/DueClients";
+import DepositCodes from "@/components/DepositCodes";
 import LinkTest from "@/components/LinkTest";
 import NumbersTab from "@/components/NumbersTab";
 import { CloseOutForm, CollectedLine, TrackingCard } from "@/components/CloseOut";
@@ -2575,6 +2576,11 @@ export default function Dashboard() {
         {/* ── SETTINGS ── */}
         {activeTab === "settings" && (
           <div className="space-y-6">
+            <div className="bg-white border border-stone-200 p-6">
+              <SectionHeading>Giveaway Codes</SectionHeading>
+              <DepositCodes inputCls={inputCls} labelCls={labelCls} />
+            </div>
+
             {/* Profile Picture */}
             <div className="bg-white border border-stone-200 p-6">
               <SectionHeading>Profile Picture</SectionHeading>

@@ -95,6 +95,12 @@ export default function Home({ gallery = [], today = "" }) {
   const [pedicureType, setPedicureType] = useState("");
   const [pediFrench, setPediFrench] = useState(false);
   const [step, setStep] = useState(1);
+  // Giveaway code: `freeCode` is one the server said is good.
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [codeText, setCodeText] = useState("");
+  const [freeCode, setFreeCode] = useState("");
+  const [codeError, setCodeError] = useState("");
+  const [checkingCode, setCheckingCode] = useState(false);
   // Funnel analytics: count each step the first time a visitor reaches it,
   // so going back and forth doesn't inflate the numbers.
   const maxStepRef = useRef(1);
@@ -236,9 +242,30 @@ export default function Home({ gallery = [], today = "" }) {
     return `${h}${suffix}`;
   }
 
+  const applyCode = async () => {
+    if (checkingCode || !codeText.trim()) return;
+    setCheckingCode(true);
+    setCodeError("");
+    try {
+      const res = await fetch("/api/redeem-code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: codeText }) });
+      const json = await res.json();
+      if (res.ok) setFreeCode(codeText);
+      else setCodeError(json.error);
+    } catch {
+      setCodeError("Couldn't check that code. Please try again.");
+    }
+    setCheckingCode(false);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isSubmitting) return;
+    // Typed a code but never applied it: don't send them to pay by surprise.
+    if (codeText.trim() && !freeCode) {
+      setCodeError("Tap Apply to use your code, or clear it to pay the deposit.");
+      document.getElementById("giveaway-code")?.focus();
+      return;
+    }
     setIsSubmitting(true);
 
     const form = formRef.current;
@@ -274,6 +301,19 @@ export default function Home({ gallery = [], today = "" }) {
       if (!res.ok || !json.success) throw new Error("Booking failed");
 
       const bookingMetadata = { booking_id: bookingId, name, instagram, phone, service, artLevel, date, start_time, length, notes, returning, pedicure_type: pedicureType, booking_nails: bookingNails, pedi_french, duration: durationHours, soakoff, referral, pedicure, email, marketing_ok, inspo_urls: encodeInspoPaths(inspoPaths) };
+
+      if (freeCode) {
+        const freeRes = await fetch("/api/redeem-code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: freeCode, bookingMetadata }) });
+        const freeJson = await freeRes.json();
+        if (!freeRes.ok) {
+          toast.error(freeJson.error || "Something went wrong. Please try again.");
+          return;
+        }
+        trackEvent("booking_submitted", { service, pedicure: pedicure === "yes" ? "yes" : "no" });
+        sessionStorage.setItem("free_booking", JSON.stringify(bookingMetadata));
+        window.location.href = "/success?free=1";
+        return;
+      }
 
       const stripeRes = await fetch("/api/create-checkout-session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingMetadata }) });
       const stripeJson = await stripeRes.json();
@@ -787,11 +827,11 @@ export default function Home({ gallery = [], today = "" }) {
                         </div>
                         <div className="flex justify-between gap-4">
                           <dt className="text-stone-500">Deposit today</dt>
-                          <dd className="text-rose-800 font-semibold">{formatPrice(priceQuote.depositCents)}</dd>
+                          <dd className="text-rose-800 font-semibold">{freeCode ? "$0, code applied" : formatPrice(priceQuote.depositCents)}</dd>
                         </div>
                         <div className="flex justify-between gap-4">
                           <dt className="text-stone-500">Balance at your appointment</dt>
-                          <dd className="text-stone-900">{formatPrice(priceQuote.balanceCents)}</dd>
+                          <dd className="text-stone-900">{formatPrice(freeCode ? priceQuote.total : priceQuote.balanceCents)}</dd>
                         </div>
                       </dl>
                       <p className="text-xs text-stone-500 mt-3 leading-relaxed">
@@ -804,7 +844,7 @@ export default function Home({ gallery = [], today = "" }) {
                   {!showPrice && (
                     <div className="flex justify-between gap-4 pt-2 mt-2 border-t border-stone-200 text-sm">
                       <span className="text-stone-500">Due now</span>
-                      <span className="text-rose-800 font-semibold">$20 deposit</span>
+                      <span className="text-rose-800 font-semibold">{freeCode ? "$0, code applied" : "$20 deposit"}</span>
                     </div>
                   )}
                   <button type="button" onClick={() => setStep(1)}
@@ -865,6 +905,34 @@ export default function Home({ gallery = [], today = "" }) {
                   />
                 </div>
 
+                <div>
+                  {!codeOpen ? (
+                    <button type="button" onClick={() => setCodeOpen(true)} className="text-sm text-rose-800 hover:text-rose-900 underline py-2">
+                      Have a giveaway code?
+                    </button>
+                  ) : freeCode ? (
+                    <p className="text-sm text-green-800" role="status">
+                      Code applied. No deposit needed.{" "}
+                      <button type="button" onClick={() => { setFreeCode(""); setCodeText(""); setCodeOpen(false); }} className="underline text-stone-600 py-2">Remove</button>
+                    </p>
+                  ) : (
+                    <>
+                      <label htmlFor="giveaway-code" className="block text-sm text-stone-700 mb-2">Giveaway code</label>
+                      <div className="flex gap-3">
+                        <input id="giveaway-code" type="text" value={codeText} autoComplete="off" autoCapitalize="characters" placeholder="MYA-XXXXXX"
+                          onChange={(e) => { setCodeText(e.target.value); setCodeError(""); }}
+                          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCode(); } }}
+                          className={`${inputCls} min-w-0`} />
+                        <button type="button" onClick={applyCode} disabled={checkingCode || !codeText.trim()}
+                          className="px-6 border border-stone-900 text-stone-900 text-sm font-medium flex-shrink-0 disabled:opacity-40">
+                          {checkingCode ? "Checking…" : "Apply"}
+                        </button>
+                      </div>
+                      {codeError && <p className="text-sm text-red-700 mt-2" role="alert">{codeError}</p>}
+                    </>
+                  )}
+                </div>
+
                 <div className="space-y-4">
                   <label className="flex items-start gap-3 cursor-pointer">
                     <input type="checkbox" name="confirmSMS" required className="mt-1 w-4 h-4 border-stone-300 accent-rose-800 flex-shrink-0" />
@@ -876,7 +944,11 @@ export default function Home({ gallery = [], today = "" }) {
                   </label>
                   <label className="flex items-start gap-3 cursor-pointer">
                     <input type="checkbox" name="confirmPolicy" required className="mt-1 w-4 h-4 border-stone-300 accent-rose-800 flex-shrink-0" />
-                    <span className="text-sm text-stone-700">I understand a <strong>$20 deposit</strong> is required to confirm my booking, and I authorize Mya&apos;s Nails Baby to save my card on file and charge a <strong>no-show fee of 50% of the remaining service</strong> (the service price minus the deposit) if I miss my appointment without notice.</span>
+                    {freeCode ? (
+                      <span className="text-sm text-stone-700">I understand my giveaway code works once and covers the <strong>$20 deposit</strong> only. If I can&apos;t make it, I&apos;ll reschedule at least 48 hours ahead or message Mya.</span>
+                    ) : (
+                      <span className="text-sm text-stone-700">I understand a <strong>$20 deposit</strong> is required to confirm my booking, and I authorize Mya&apos;s Nails Baby to save my card on file and charge a <strong>no-show fee of 50% of the remaining service</strong> (the service price minus the deposit) if I miss my appointment without notice.</span>
+                    )}
                   </label>
                 </div>
               </div>

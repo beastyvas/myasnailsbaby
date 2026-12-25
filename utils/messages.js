@@ -16,6 +16,7 @@
  *     segment, so a stray sentence costs real money on every send.
  */
 
+import { DEPOSIT_CENTS } from "./pricing.js";
 import { hoursUntil, prettyDate, to12h } from "./time.js";
 import { studioAddressFor } from "./location.js";
 import { serviceLabel } from "./pricing.js";
@@ -205,6 +206,7 @@ export function optOutConfirmed() {
 
 export function ownerNewBooking({
   name, service, pedicure, pediFrench, date, startTime, quotedCents, creditAppliedCents = 0,
+  depositCents = DEPOSIT_CENTS,
 }) {
   // What she's owed at the chair: the estimate, less the deposit already
   // taken, less any credit from an appointment they cancelled before.
@@ -216,7 +218,7 @@ export function ownerNewBooking({
   let money = "";
   if (quotedCents != null && quotedCents > 0) {
     const dollars = (c) => `$${Math.round(c / 100)}`;
-    const afterDeposit = Math.max(0, quotedCents - 2000);
+    const afterDeposit = Math.max(0, quotedCents - depositCents);
     const due = Math.max(0, afterDeposit - creditAppliedCents);
     money = `\n~${dollars(quotedCents)} · ${dollars(due)} due at the visit`;
     if (creditAppliedCents > 0) {
