@@ -28,9 +28,9 @@ export default function Payment() {
   }, [booking_id]);
 
   return (
-    <main className="min-h-screen flex items-center justify-center text-center p-6">
+    <main className="mnb min-h-screen bg-white flex items-center justify-center text-center p-6">
       <Seo path="/Payment" noindex title="Payment" description="Redirecting to secure checkout." />
-      <h1 className="text-xl">Redirecting to payment...</h1>
+      <h1 className="font-gabarito text-[28px] font-semibold">Opening payment…</h1>
     </main>
   );
 }

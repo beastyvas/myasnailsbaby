@@ -2,8 +2,14 @@ import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Seo from "@/components/Seo";
-import { studioAddressFor } from "@/utils/location";
+import Site, { InstagramLink, Rows, h2, textLink } from "@/components/Site";
+import { studioAddressFor, studioFor } from "@/utils/location";
+import { serviceLabel } from "@/utils/pricing";
+import { to12h } from "@/utils/time";
 import { trackEvent } from "@/utils/analytics";
+
+const longDate = (iso) =>
+  iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }) : "";
 
 export default function SuccessPage() {
   const router = useRouter();
@@ -12,21 +18,6 @@ export default function SuccessPage() {
   const [loading, setLoading] = useState(true);
   const [wasConfirmed, setWasConfirmed] = useState(false);
   const [bookingDetails, setBookingDetails] = useState(null);
-
-  const formatDate = (dateStr) => {
-    if (!dateStr) return "";
-    const date = new Date(dateStr + "T00:00:00");
-    return date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
-  };
-
-  const formatTime = (time24) => {
-    if (!time24) return "";
-    const [hourStr, minuteStr] = time24.split(":");
-    const hour = parseInt(hourStr, 10);
-    const suffix = hour >= 12 ? "PM" : "AM";
-    const hour12 = hour % 12 === 0 ? 12 : hour % 12;
-    return `${hour12}:${minuteStr || "00"}${suffix}`;
-  };
 
   // Booked with a giveaway code: already saved, and there's no Stripe session.
   useEffect(() => {
@@ -40,7 +31,11 @@ export default function SuccessPage() {
   }, [free]);
 
   useEffect(() => {
-    if (!session_id) return;
+    if (!router.isReady) return;
+    if (!session_id) {
+      if (!free) setLoading(false); // opened directly, nothing to confirm
+      return;
+    }
 
     const alreadyConfirmed = localStorage.getItem(`confirmed_${session_id}`);
     const savedDetails = localStorage.getItem(`booking_details_${session_id}`);
@@ -98,147 +93,73 @@ export default function SuccessPage() {
     };
 
     confirmPayment();
-  }, [session_id, router]);
+  }, [session_id, free, router]);
 
-  const getServicesList = () => {
-    if (!bookingDetails) return [];
-    const services = [];
-    if (bookingDetails.booking_nails === "yes" && bookingDetails.service) services.push(bookingDetails.service);
-    if (bookingDetails.pedicure === "yes" && bookingDetails.pedicure_type) {
-      services.push(bookingDetails.pedicure_type + (bookingDetails.pedi_french === "yes" ? " + French tips" : ""));
-    }
-    return services;
-  };
+  const b = bookingDetails;
+  const has = (v) => v && v !== "N/A" && v !== "none";
+  const nails = b?.booking_nails === "yes";
+  const rows = b ? [
+    nails && has(b.service) && ["Service", serviceLabel(b.service)],
+    nails && has(b.length) && ["Length", b.length === "Small/Xtra Small" ? "XS / S" : b.length],
+    nails && has(b.artLevel) && ["Nail art", b.artLevel],
+    nails && has(b.soakoff) && ["Removal", b.soakoff === "foreign" ? "Foreign soak off" : "Soak off"],
+    b.pedicure === "yes" && has(b.pedicure_type) && ["Pedicure", b.pedicure_type + (b.pedi_french === "yes" ? " + French tips" : "")],
+    ["Deposit", free ? "Covered by your code" : "$20 paid"],
+  ].filter(Boolean) : [];
+
+  // No details and no code means the payment check didn't come back clean, so
+  // don't tell them they're booked. If the card did go through, Stripe tells
+  // the server directly and the confirmation text still goes out.
+  const unsure = !loading && !b && !free;
 
   return (
-    <main className="min-h-screen bg-stone-50 flex items-center justify-center p-6">
+    <Site
+      heading={<h1>{loading ? "One moment…" : unsure ? "Your booking didn’t load" : "You’re booked"}</h1>}
+      intro={loading ? "Confirming your booking." : b ? `${longDate(b.date)} at ${to12h(b.start_time)}` : null}
+      link={["/", "Home"]}
+    >
       <Seo path="/success" noindex title="Booking Confirmed" description="Your appointment with Mya is confirmed." />
-      {loading ? (
-        <div className="text-center space-y-4">
-          <div className="w-10 h-10 border-2 border-stone-900 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-stone-600 text-sm">Confirming your booking...</p>
-        </div>
-      ) : (
-        <div className="w-full max-w-lg space-y-4">
-
-          {/* Success Card */}
-          <div className="bg-white border border-stone-200 p-8">
-            <div className="text-center mb-8">
-              <div className="w-14 h-14 bg-stone-900 flex items-center justify-center mx-auto mb-4">
-                <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <h1 className="text-2xl font-bold text-stone-900 mb-1" style={{ fontFamily: "Georgia, serif" }}>
-                Booking Confirmed
-              </h1>
-              <p className="text-stone-500 text-sm">Your appointment is locked in</p>
-            </div>
-
-            {bookingDetails && (
-              <div className="space-y-4 mb-6">
-                {/* Services */}
-                {getServicesList().length > 0 && (
-                  <div className="bg-stone-50 border border-stone-200 p-4">
-                    <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">Services</p>
-                    {getServicesList().map((s, i) => (
-                      <p key={i} className="text-stone-900 font-medium text-sm">{s}</p>
-                    ))}
-                  </div>
-                )}
-
-                {/* Date & Time */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-stone-50 border border-stone-200 p-4">
-                    <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">Date</p>
-                    <p className="text-stone-900 font-medium text-sm">{formatDate(bookingDetails.date)}</p>
-                  </div>
-                  <div className="bg-stone-50 border border-stone-200 p-4">
-                    <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">Time</p>
-                    <p className="text-stone-900 font-medium text-sm">{formatTime(bookingDetails.start_time)}</p>
-                  </div>
-                </div>
-
-                {/* Nail Details */}
-                {bookingDetails.booking_nails === "yes" && (bookingDetails.artLevel || bookingDetails.length || bookingDetails.soakoff) && (
-                  <div className="bg-stone-50 border border-stone-200 p-4">
-                    <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">Nail Details</p>
-                    <div className="space-y-1 text-sm">
-                      {bookingDetails.artLevel && bookingDetails.artLevel !== "N/A" && (
-                        <p className="text-stone-700"><span className="text-stone-500">Art Level:</span> <span className="font-medium text-stone-900">{bookingDetails.artLevel}</span></p>
-                      )}
-                      {bookingDetails.length && bookingDetails.length !== "N/A" && (
-                        <p className="text-stone-700"><span className="text-stone-500">Length:</span> <span className="font-medium text-stone-900">{bookingDetails.length}</span></p>
-                      )}
-                      {bookingDetails.soakoff && bookingDetails.soakoff !== "none" && (
-                        <p className="text-stone-700"><span className="text-stone-500">Soak-Off:</span> <span className="font-medium text-stone-900">{bookingDetails.soakoff}</span></p>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Notes */}
-                {bookingDetails.notes && (
-                  <div className="bg-stone-50 border border-stone-200 p-4">
-                    <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">Notes</p>
-                    <p className="text-stone-700 text-sm italic">"{bookingDetails.notes}"</p>
-                  </div>
-                )}
-
-                {/* Deposit */}
-                <div className="border-t border-stone-200 pt-4 flex justify-between items-center">
-                  <span className="text-stone-600 text-sm">{free ? "Deposit" : "Deposit Paid"}</span>
-                  <span className="text-stone-900 font-bold">{free ? "Covered by your code ✓" : "$20 ✓"}</span>
-                </div>
-              </div>
-            )}
-
-            <div className="bg-stone-50 border border-stone-200 p-4 text-center mb-4">
-              <p className="text-stone-700 text-sm font-medium">Screenshot this page for your records</p>
-            </div>
-
-            <div className="text-center space-y-1 text-sm text-stone-600">
-              <p>{studioAddressFor(bookingDetails?.date)}</p>
-              <p>
-                DM{" "}
-                <a href="https://instagram.com/myasnailsbaby" target="_blank" rel="noopener noreferrer" className="text-rose-800 font-medium hover:underline">
-                  @myasnailsbaby
-                </a>{" "}
-                with any questions
-              </p>
-            </div>
-          </div>
-
-          {/* Policies Card */}
-          <div className="bg-white border border-stone-200 p-6">
-            <h2 className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-4">Important Policies</h2>
-            <div className="space-y-3 text-sm text-stone-700">
-              {[
-                ["Deposit", "Non-refundable $20 deposit required. Applied toward your total service."],
-                ["Cancellation", "Cancel 48+ hours ahead: deposit credited to next visit. No-show: 50% of the remaining service charged."],
-                ["Late Arrivals", "5-minute grace period. After that: $10 late fee. Service may be shortened."],
-                ["Nail Repairs", "Free within 5 days. After 5 days: $10 per nail."],
-                ["No Guests", "Only clients receiving services are permitted."],
-              ].map(([title, body]) => (
-                <div key={title}>
-                  <span className="font-semibold text-stone-900">{title}: </span>
-                  <span>{body}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {wasConfirmed && (
-            <p className="text-center text-xs text-stone-400">Redirecting to home page shortly...</p>
+      {unsure && (
+        <p className="text-[17px] leading-[26px]">
+          If your payment went through, you’ll get a confirmation text. If you don’t get one, message me <InstagramLink from="success" /> before you book again.
+        </p>
+      )}
+      {!loading && !unsure && (
+        <div className="space-y-10">
+          {b && (
+            <section>
+              <Rows rows={rows} />
+              {b.notes && <p className="mt-3 text-[16px] leading-6 break-words text-muted">Notes: {b.notes}</p>}
+              <p className="mt-5 rounded-[14px] bg-tint px-4 py-3 text-center text-[16px] font-medium">Screenshot this page for your records</p>
+            </section>
           )}
 
-          <div className="text-center">
-            <Link href="/" className="text-sm text-rose-800 hover:underline font-medium">
-              ← Back to Home
-            </Link>
-          </div>
+          {b && (
+            <section>
+              <h2 className={h2}>Location</h2>
+              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(studioFor(b.date).mapQuery)}`}
+                target="_blank" rel="noopener noreferrer" className="mt-3 block text-[18px] leading-7 underline underline-offset-4">
+                {studioAddressFor(b.date)}
+              </a>
+              <p className="mt-2 text-[15px] leading-[22px] text-muted">Your suite number is in your confirmation text.</p>
+            </section>
+          )}
+
+          <section>
+            <h2 className={h2}>Before you come</h2>
+            <div className="mt-3 space-y-3 text-[17px] leading-[26px]">
+              {!free && <p>Your $20 deposit is non-refundable and comes off the total.</p>}
+              <p><Link href="/reschedule" className={textLink}>Reschedule online</Link> up to 48 hours before. To cancel, message me <InstagramLink from="success" /> at least 48 hours before.</p>
+              {!free && <p>No-shows are charged 50% of the remaining balance.</p>}
+              <p>More than 5 minutes late is a $10 fee, and your service may be shortened.</p>
+              <p>Repairs are free within 5 days, then $10 per nail.</p>
+              <p>Please come alone. Only clients getting a service can be in the studio.</p>
+            </div>
+          </section>
+
+          {wasConfirmed && <p className="text-center text-[15px] text-muted">Taking you to the homepage in a few seconds…</p>}
         </div>
       )}
-    </main>
+    </Site>
   );
 }

@@ -29,10 +29,10 @@ ok(/Reschedule instead/.test(page), "and offers rescheduling as the alternative"
 // Mya never agreed to. Neither may reappear in anything a client reads.
 const clientFacing = [
   "pages/index.js", "pages/book.js", "pages/services.jsx", "pages/terms.jsx",
-  "pages/api/confirm-payment.js", "utils/seo.js", "pages/cancel-appointment.js",
+  "pages/api/confirm-payment.js", "utils/seo.js", "pages/cancel-appointment.js", "pages/success.js",
 ];
 const promisesRefund = /is refundable|will be refunded|refund initiated|deposit is <strong[^>]*>refundable/i;
-const promisesCredit = /carries over as credit|credit toward your next|stays on your account|comes off your next appointment/i;
+const promisesCredit = /carries over as credit|credit(ed)? to(ward)? (your )?next|stays on your account|comes off your next appointment/i;
 for (const f of clientFacing) {
   const src = R(f);
   ok(!promisesRefund.test(src), `${f}: promises no refund`);

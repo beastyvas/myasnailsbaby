@@ -6,10 +6,10 @@ import Seo from "@/components/Seo";
 import Logo from "@/components/Logo";
 import DatePicker from "@/components/DatePicker";
 import { InspoUploader } from "@/components/InspoPhotos";
-import { supabase } from "@/utils/supabaseClient";
+import { loadOpenDates, loadOpenTimes } from "@/utils/availability";
 import { encodeInspoPaths } from "@/utils/inspo";
 import { CONTACT } from "@/utils/seo";
-import { hoursUntil, prettyDate, vegasParts } from "@/utils/time";
+import { prettyDate } from "@/utils/time";
 import {
   ART_LEVELS, DEPOSIT_CENTS, LENGTH_OPTIONS, PEDICURES, PEDI_FRENCH_CENTS, REMOVALS, SERVICES,
   formatPrice, hasQuote, isLengthPriced, quote,
@@ -203,20 +203,17 @@ export default function Book() {
 
   useEffect(() => {
     (async () => {
-      const { data, error } = await supabase.from("availability").select("date");
-      if (error) {
-        console.error("Failed to fetch available dates:", error.message);
+      try {
+        const { dates, past } = await loadOpenDates();
+        setDates(dates);
+        // Only a nudge: the server works out for itself which days have passed.
+        if (past) {
+          fetch("/api/cleanup-old-availability", { method: "POST" })
+            .catch((err) => console.error("Cleanup error:", err));
+        }
+      } catch (err) {
+        console.error("Failed to fetch available dates:", err.message);
         setDatesFailed(true);
-        return;
-      }
-      // The Vegas date 24 hours from now.
-      const min = vegasParts(new Date(Date.now() + 24 * 60 * 60 * 1000)).date;
-      setDates([...new Set(data.map((d) => d.date).filter((d) => d >= min))]);
-
-      // Only a nudge: the server works out for itself which days have passed.
-      if (data.some((d) => d.date < min)) {
-        fetch("/api/cleanup-old-availability", { method: "POST" })
-          .catch((err) => console.error("Cleanup error:", err));
       }
     })();
   }, []);
@@ -229,27 +226,12 @@ export default function Book() {
     // Tapping through days quickly must not let a slow answer for an earlier
     // one overwrite the day that's showing.
     let current = true;
-    (async () => {
-      const [day, booked] = await Promise.all([
-        supabase.from("availability").select("start_time, end_time").eq("date", date).single(),
-        supabase.rpc("get_booked_slots", { p_date: date }),
-      ]);
-      if (!current) return;
-      if (day.error || booked.error) {
-        console.error("Couldn't load times:", (day.error || booked.error).message);
-        setTimesFailed(true);
-        return;
-      }
-      const hour = (t) => parseInt(String(t).split(":")[0], 10);
-      const taken = booked.data.map((b) => ({ start: hour(b.start_time), end: hour(b.end_time) }));
-      const open = [];
-      for (let h = hour(day.data.start_time); h <= hour(day.data.end_time) - duration; h++) {
-        const t = `${String(h).padStart(2, "0")}:00`;
-        const overlaps = taken.some((r) => h < r.end && h + duration > r.start);
-        if (!overlaps && hoursUntil(date, t) >= 24) open.push(t);
-      }
-      setTimes(open);
-    })();
+    loadOpenTimes(date, duration)
+      .then((open) => { if (current) setTimes(open); })
+      .catch((err) => {
+        console.error("Couldn't load times:", err.message);
+        if (current) setTimesFailed(true);
+      });
     return () => { current = false; };
   }, [date, duration]);
 

@@ -37,8 +37,6 @@ export default async function handler(req, res) {
     }
 
     if (!bookings || bookings.length === 0) {
-      // Also try without date filter in case booking is today or phone format differs
-      console.log("No upcoming found, trying without date filter for phone:", formattedPhone);
       return res.status(404).json({ error: "No upcoming booking found for that phone number" });
     }
 

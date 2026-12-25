@@ -6,6 +6,7 @@ import Link from "next/link";
 import Seo from "@/components/Seo";
 import { CLIENT_CANCEL_ENABLED } from "@/utils/features";
 import Logo from "@/components/Logo";
+import Site, { InstagramLink, cta, ctaOutline } from "@/components/Site";
 
 export default function CancelAppointmentPage() {
   // Cancelling online is off. The API returns 403, so without this the page
@@ -14,40 +15,18 @@ export default function CancelAppointmentPage() {
   // wants people using.
   if (!CLIENT_CANCEL_ENABLED) {
     return (
-      <main className="min-h-screen bg-stone-50 flex items-center justify-center px-6 py-16">
+      <Site heading={<h1>Need to change your appointment?</h1>} intro="You can reschedule online up to 48 hours before. To cancel, message me." link={["/", "Home"]}>
         <Seo
           path="/cancel-appointment"
           title="Cancel an Appointment"
           description="To cancel an appointment with Mya's Nails Baby, message Mya directly. Rescheduling is available online."
           noindex
         />
-        <div className="bg-white border border-stone-200 p-8 sm:p-10 max-w-md w-full text-center">
-          <h1 className="text-2xl font-bold text-stone-900 mb-3" style={{ fontFamily: "Georgia, serif" }}>
-            Need to change your appointment?
-          </h1>
-          <p className="text-stone-600 leading-relaxed mb-6">
-            You can reschedule online any time. To cancel, please message Mya
-            directly &mdash; she&rsquo;ll sort you out.
-          </p>
-          <div className="space-y-3">
-            <Link
-              href="/reschedule"
-              className="block bg-rose-800 hover:bg-rose-900 text-white px-6 py-3 font-medium text-sm tracking-wide transition"
-            >
-              Reschedule instead
-            </Link>
-            <a
-              href="https://instagram.com/myasnailsbaby"
-              className="block border border-stone-300 hover:border-stone-900 text-stone-700 hover:text-stone-900 px-6 py-3 font-medium text-sm transition"
-            >
-              Message @myasnailsbaby
-            </a>
-          </div>
-          <p className="text-stone-400 text-xs mt-6">
-            <Link href="/" className="hover:text-stone-600 transition">&larr; Back to home</Link>
-          </p>
+        <div className="space-y-3">
+          <Link href="/reschedule" className={cta}>Reschedule instead</Link>
+          <InstagramLink from="cancel" className={ctaOutline}>Message @myasnailsbaby</InstagramLink>
         </div>
-      </main>
+      </Site>
     );
   }
 
