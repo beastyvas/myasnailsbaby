@@ -32,7 +32,7 @@ import { trackEvent } from "@/utils/analytics";
  */
 export async function getServerSideProps() {
   // Today in Vegas, decided on the server so the address and the browser agree.
-  const props = { gallery: [], portrait: null, promo: "", today: vegasParts().date };
+  const props = { gallery: [], portrait: null, bio: "", promo: "", today: vegasParts().date };
 
   try {
     const { createClient } = await import("@supabase/supabase-js");
@@ -44,12 +44,13 @@ export async function getServerSideProps() {
       PUBLIC_GALLERY_ENABLED
         ? admin.from("gallery").select("image_url, caption").order("created_at", { ascending: false }).limit(3)
         : { data: [] },
-      admin.from("settings").select("profile_picture_url, promo_text, promo_enabled").single(),
+      admin.from("settings").select("bio, profile_picture_url, promo_text, promo_enabled").single(),
     ]);
     if (photos.error) console.error("Homepage: couldn't load the gallery:", photos.error.message);
     if (settings.error) console.error("Homepage: couldn't load settings:", settings.error.message);
     props.gallery = photos.data || [];
     props.portrait = settings.data?.profile_picture_url || null;
+    props.bio = settings.data?.bio?.trim() || "";
     props.promo = (settings.data?.promo_enabled && settings.data.promo_text) || "";
   } catch (err) {
     console.error("Homepage: server fetch threw:", err?.message || err);
@@ -104,7 +105,7 @@ function InstagramLink({ from, className, children }) {
   );
 }
 
-export default function Home({ gallery = [], portrait = null, promo = "", today = "" }) {
+export default function Home({ gallery = [], portrait = null, bio = "", promo = "", today = "" }) {
   const router = useRouter();
   const studio = studioFor(today);
 
@@ -163,7 +164,8 @@ export default function Home({ gallery = [], portrait = null, promo = "", today 
         </div>
 
         <div className="flex w-full max-w-[400px] flex-col items-center gap-4 px-5">
-          <p className="text-center text-[18px] leading-[26px] text-[#44403c]">Private studio suite in {studio.city}.</p>
+          {/* Her own words, from Bio in her dashboard settings. */}
+          <p className="text-center text-[18px] leading-[26px] whitespace-pre-line text-[#44403c]">{bio || `Private studio suite in ${studio.city}.`}</p>
           <Link href="/book" className={cta}>Book an appointment</Link>
           <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer"
             className="flex items-center gap-2 py-2 text-[16px] font-medium hover:text-maroon">

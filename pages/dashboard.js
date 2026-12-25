@@ -2619,9 +2619,9 @@ export default function Dashboard() {
               <SectionHeading>Bio</SectionHeading>
               <div className="space-y-4">
                 <div>
-                  <label className={labelCls}>Bio (not shown on the site right now)</label>
+                  <label className={labelCls}>Homepage Bio</label>
                   <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={5}
-                    placeholder="Your bio..."
+                    placeholder="Enter the bio that appears on your homepage..."
                     className={`${inputCls} resize-none`} />
                 </div>
                 <button onClick={saveBio} disabled={saving} className={btnPrimary}>
