@@ -27,7 +27,7 @@ eq(feeLabel(3250), "$32.50", "label with cents");
 eq(feeLabel(2500), "$25", "label without cents");
 
 // Nothing a client reads may still promise $25.
-for (const f of ["pages/index.js", "pages/api/create-checkout-session.js", "pages/terms.jsx", "pages/success.js"]) {
+for (const f of ["pages/index.js", "pages/book.js", "pages/api/create-checkout-session.js", "pages/terms.jsx", "pages/success.js"]) {
   ok(!/\$25 no-show/i.test(read(f)), `${f}: no "$25 no-show" wording left`);
 }
 ok(!/NO_SHOW_FEE_CENTS = 2500/.test(read("pages/api/charge-noshow.js")), "charge API no longer hardcodes $25");

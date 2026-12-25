@@ -61,7 +61,7 @@ export default function Henderson({ today = "" }) {
       <header className="bg-white border-b border-stone-200">
         <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link href="/" aria-label="Home"><Logo className="h-14 w-auto" /></Link>
-          <Link href="/#booking" className="bg-rose-800 hover:bg-rose-900 text-white px-5 py-2 text-sm font-medium transition">Book</Link>
+          <Link href="/book" className="bg-rose-800 hover:bg-rose-900 text-white px-5 py-2 text-sm font-medium transition">Book</Link>
         </div>
       </header>
 
@@ -126,7 +126,7 @@ export default function Henderson({ today = "" }) {
         </div>
 
         <div className="mt-10 text-center">
-          <Link href="/#booking" className="inline-block bg-rose-800 hover:bg-rose-900 text-white px-10 py-3 text-sm font-medium tracking-wide transition">
+          <Link href="/book" className="inline-block bg-rose-800 hover:bg-rose-900 text-white px-10 py-3 text-sm font-medium tracking-wide transition">
             BOOK AN APPOINTMENT
           </Link>
         </div>

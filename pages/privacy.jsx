@@ -30,7 +30,7 @@ export default function PrivacyPolicy({ today = "" }) {
       <div className="max-w-4xl mx-auto px-6 py-12">
         <div className="mb-10">
           <h1 className="text-4xl font-bold text-stone-900 mb-2" style={sectionHeading}>Privacy Policy</h1>
-          <p className="text-stone-500 text-sm">Last Updated: February 12, 2026</p>
+          <p className="text-stone-500 text-sm">Last Updated: December 25, 2026</p>
         </div>
 
         <div className="bg-white border border-stone-200 p-8 sm:p-12 space-y-10">
@@ -88,14 +88,14 @@ export default function PrivacyPolicy({ today = "" }) {
             <div className="space-y-4 text-stone-700">
               <div>
                 <h3 className="font-semibold text-stone-900 mb-1">4.1 Consent</h3>
-                <p className="leading-relaxed">By providing your mobile phone number during booking, you expressly consent to receive automated SMS text messages from MyasNailsBaby related to your appointment. Messages are sent through Textbelt.</p>
+                <p className="leading-relaxed">By providing your mobile phone number during booking, you expressly consent to receive automated SMS text messages from MyasNailsBaby related to your appointment. Marketing texts are separate: we send them only if you agreed to them, and agreeing is not required to book. Messages are sent through Textbelt.</p>
               </div>
               <div>
                 <h3 className="font-semibold text-stone-900 mb-1">4.2 Types of SMS Messages</h3>
                 <ul className="list-disc list-inside space-y-1 ml-4">
                   <li><strong>Transactional:</strong> Booking confirmations, reminders, cancellation and rescheduling notifications</li>
                   <li><strong>Service Updates:</strong> Changes to appointment times, policy updates</li>
-                  <li><strong>Promotional:</strong> A note when you are due for your next set. These are the only messages affected by an opt-out — reply STOP and they stop, while confirmations and reminders for appointments you booked keep coming.</li>
+                  <li><strong>Promotional:</strong> If you agreed to them, a note when you are due for your next set. These are the only messages affected by an opt-out — reply STOP and they stop, while confirmations and reminders for appointments you booked keep coming.</li>
                 </ul>
               </div>
               <div>
@@ -175,7 +175,7 @@ export default function PrivacyPolicy({ today = "" }) {
             <div className="bg-stone-50 border border-stone-200 p-5">
               <h3 className="font-semibold text-stone-900 mb-2">TCPA Compliance Statement</h3>
               <p className="text-stone-700 leading-relaxed text-sm">
-                By providing your mobile phone number and completing the booking process, you expressly consent to receive automated SMS text messages from MyasNailsBaby at the phone number provided. These messages may include appointment confirmations, reminders, service-related notifications, and marketing texts such as a note when you are due for your next set, sent via Textbelt. You may opt out at any time by replying STOP. Message frequency varies. Message and data rates may apply. For help, reply HELP or contact us at (702) 981-8428.
+                By providing your mobile phone number and completing the booking process, you expressly consent to receive automated SMS text messages from MyasNailsBaby at the phone number provided. These messages may include appointment confirmations, reminders, and service-related notifications, sent via Textbelt. If you also tick the optional marketing box, they may include marketing texts such as a note when you are due for your next set. That is not a condition of booking. You may opt out at any time by replying STOP. Message frequency varies. Message and data rates may apply. For help, reply HELP or contact us at (702) 981-8428.
               </p>
             </div>
           </section>

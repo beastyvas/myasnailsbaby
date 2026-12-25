@@ -62,31 +62,20 @@ for (const page of PUBLIC_PAGES) {
   ok("the logo's alt text is the business name", /alt="Mya's Nails Baby"/.test(read("components/Logo.jsx")));
 }
 
-// ── the public gallery, parked at Mya's request ──────────────────────────
+// ── the public gallery ───────────────────────────────────────────────────
 //
-// She doesn't want her work on the site. Parked behind a flag rather than
-// deleted, the same way the cancel flow is — so the tests here check that off
-// really means off, and that flipping it back would still produce a correct
-// section rather than bitrot.
+// Mya had it off for a while and asked for it back in December 2026. The flag
+// stays, so these check it's on and that off would still mean off.
 {
   const src = read("pages/index.js");
   const feat = await load("utils/features.js");
 
-  ok("the gallery flag is off", feat.PUBLIC_GALLERY_ENABLED === false);
+  ok("the gallery flag is on", feat.PUBLIC_GALLERY_ENABLED === true);
   ok("the render is gated on the flag", /\{PUBLIC_GALLERY_ENABLED && <NailGallery/.test(src));
 
   // Off means no query, not a query whose result is thrown away.
-  const gsp = src.slice(src.indexOf("getServerSideProps"));
-  const guard = gsp.indexOf("!PUBLIC_GALLERY_ENABLED");
-  ok("the flag is checked inside getServerSideProps", guard > -1);
-  ok(
-    "it returns before hitting Supabase",
-    guard > -1 && guard < gsp.indexOf("createClient"),
-    "the gallery query should be skipped entirely when off"
-  );
+  ok("the query is gated on the flag", /PUBLIC_GALLERY_ENABLED\s*\?\s*admin\.from\("gallery"\)/.test(src));
 
-  // Still correct if she changes her mind — the flag is only a one-line flip
-  // if what it turns on still works.
   const gal = read("components/NailGallery.jsx");
   ok("gallery takes items as a prop", /function NailGallery\(\{\s*items/.test(gal));
   ok("gallery does not fetch its own data", !/from\("gallery"\)/.test(gal));
@@ -133,10 +122,9 @@ for (const page of PUBLIC_PAGES) {
 {
   const seo = read("utils/seo.js");
 
-  // THE ONE THAT MATTERS. Mya has no reviews yet, on Google or anywhere.
-  // Publishing an aggregateRating would be inventing a number — a
-  // manual-action risk, and a lie told to every person who searches for her.
-  // This block goes in when there are real reviews to count, and not before.
+  // Mya has real Google reviews now, and the homepage shows some. They still
+  // stay out of the structured data: Google doesn't allow a business to mark
+  // up reviews of itself, and it's a manual-action risk.
   ok("no fabricated aggregateRating", !/aggregateRating/i.test(seo));
   ok("no fabricated Review schema", !/"@type":\s*"Review"|"@type": "Review"/.test(seo));
   ok("no fabricated ratingValue", !/ratingValue/i.test(seo));
@@ -158,19 +146,14 @@ for (const page of PUBLIC_PAGES) {
   eq("phone matches", salon.telephone, "+17029818428");
 
   // Google cross-checks name/address/phone across the web, so the visible
-  // hours and the structured hours have to agree. They drifted once already.
-  for (const spec of salon.openingHoursSpecification) {
-    const open12 = Number(spec.opens.slice(0, 2)) % 12 || 12;
-    ok(
-      `hours for ${spec.dayOfWeek.join("/")} appear on the page`,
-      idx.includes(`${open12}:${spec.opens.slice(3, 5)}`),
-      `${spec.opens}-${spec.closes}`
-    );
-  }
+  // hours and the structured hours have to agree. They drifted once already,
+  // so the page now renders them from the same list.
+  ok("the page's hours come from OPENING_HOURS", /OPENING_HOURS\.map\(/.test(idx));
 
-  // The booking anchor the Business Profile will point at has to exist.
-  ok("ReserveAction targets a real anchor", salon.potentialAction.target.urlTemplate.endsWith("/#booking"));
-  ok("that anchor is on the page", /id="booking"/.test(idx));
+  // The old #booking link is on her Google profile and in old messages.
+  ok("ReserveAction targets the booking page", salon.potentialAction.target.urlTemplate.endsWith("/book"));
+  ok("#booking links still get to it", /hash === "#booking"\) router\.replace\("\/book"\)/.test(idx));
+  ok("the booking page is in the sitemap", /path: "\/book"/.test(read("pages/sitemap.xml.js")));
 }
 
 done();

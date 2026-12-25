@@ -60,7 +60,7 @@ const S = await load("utils/seo.js");
     ok(!SUITE.test(JSON.stringify(S.salonJsonLd(day)) + JSON.stringify(S.faqJsonLd(day))), `structured data has no suite (${day})`);
   }
   const { read: R } = await import("./helpers/repo.mjs");
-  for (const f of ["pages/index.js", "pages/terms.jsx", "pages/privacy.jsx", "pages/services.jsx", "pages/success.js",
+  for (const f of ["pages/index.js", "pages/book.js", "pages/terms.jsx", "pages/privacy.jsx", "pages/services.jsx", "pages/success.js",
                    "pages/api/confirm-payment.js", "pages/api/reschedule-booking.js", "MARKETING.md"]) {
     ok(!/withUnit|Suite #106|Suite 1\b/.test(R(f)), `${f} never shows the suite`);
   }

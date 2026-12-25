@@ -31,7 +31,7 @@ export default function TermsOfService({ today = "" }) {
       <div className="max-w-4xl mx-auto px-6 py-12">
         <div className="mb-10">
           <h1 className="text-4xl font-bold text-stone-900 mb-2" style={sectionHeading}>Terms of Service</h1>
-          <p className="text-stone-500 text-sm">Last Updated: February 12, 2026</p>
+          <p className="text-stone-500 text-sm">Last Updated: December 25, 2026</p>
         </div>
 
         <div className="bg-white border border-stone-200 p-8 sm:p-12 space-y-10">
@@ -130,7 +130,7 @@ export default function TermsOfService({ today = "" }) {
 
           <section>
             <h2 className="text-xl font-bold text-stone-900 mb-3" style={sectionHeading}>10. SMS Notifications</h2>
-            <p className="text-stone-700 leading-relaxed mb-3">By providing your phone number, you consent to receive appointment confirmations, reminders, and updates via automated SMS through Textbelt. You also agree to automated marketing texts, such as a note when you are due for your next set. Reply STOP to any of those and they stop; your appointment texts keep coming. Message and data rates may apply. Reply STOP to opt out, HELP for support. Message frequency varies.</p>
+            <p className="text-stone-700 leading-relaxed mb-3">By providing your phone number, you consent to receive appointment confirmations, reminders, and updates via automated SMS through Textbelt. If you tick the optional box when you book, you also agree to automated marketing texts, such as a note when you are due for your next set. You do not have to agree to these to book. Reply STOP to any of those and they stop; your appointment texts keep coming. Message and data rates may apply. Reply STOP to opt out, HELP for support. Message frequency varies.</p>
           </section>
 
           <section>

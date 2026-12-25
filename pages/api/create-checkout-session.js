@@ -96,7 +96,7 @@ export default async function handler(req, res) {
             product_data: {
               name: "Nail Deposit",
               description:
-                "$20 deposit to confirm your appointment. Refundable if cancelled 48+ hours in advance. By completing this payment you authorize a no-show fee of 50% of the remaining service (the service price minus this deposit) to be charged to this card if you miss your appointment without notice.",
+                "$20 deposit to confirm your appointment. Non-refundable, and it goes toward your service. By completing this payment you authorize a no-show fee of 50% of the remaining service (the service price minus this deposit) to be charged to this card if you miss your appointment without notice.",
             },
             unit_amount: 2000,
           },
@@ -110,7 +110,7 @@ export default async function handler(req, res) {
       success_url: `${req.headers.origin}/success?session_id={CHECKOUT_SESSION_ID}`,
       // Back to the booking form, not /cancel — that page has never existed,
       // so backing out of payment used to land on a 404.
-      cancel_url: `${req.headers.origin}/#booking`,
+      cancel_url: `${req.headers.origin}/book`,
       metadata: {
   booking_id: bookingMetadata.booking_id,
   name: bookingMetadata.name,

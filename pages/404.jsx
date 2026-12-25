@@ -29,7 +29,7 @@ export default function NotFound() {
             The link may be old or mistyped. Your next set is still just a few taps away.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link href="/#booking" className="bg-rose-800 hover:bg-rose-900 text-white px-8 py-3 font-medium text-sm tracking-wide transition active:scale-95">
+            <Link href="/book" className="bg-rose-800 hover:bg-rose-900 text-white px-8 py-3 font-medium text-sm tracking-wide transition active:scale-95">
               BOOK AN APPOINTMENT
             </Link>
             <Link href="/services" className="border border-stone-300 text-stone-700 hover:border-stone-900 hover:text-stone-900 px-8 py-3 font-medium text-sm tracking-wide transition">

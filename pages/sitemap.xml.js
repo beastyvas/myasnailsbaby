@@ -9,6 +9,7 @@ const PAGES = [
   // rank for "gel-x price las vegas" and the like, since every figure used
   // to live inside a <select> where no crawler could see it.
   { path: "/services", changefreq: "weekly", priority: "0.9" },
+  { path: "/book", changefreq: "weekly", priority: "0.9" },
   // The studio moved to Henderson on 2026-10-21; this is the page for
   // "nail tech henderson" and friends.
   { path: "/henderson", changefreq: "monthly", priority: "0.8" },

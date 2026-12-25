@@ -153,11 +153,7 @@ export function salonJsonLd(today) {
       "@type": "ReserveAction",
       target: {
         "@type": "EntryPoint",
-        // #booking, not #book — the form's anchor is id="booking", and the
-        // nav, hero CTA and Business Profile booking link all use it. This
-        // was the only reference pointing somewhere that doesn't exist, and
-        // it degraded silently to the top of the page instead of 404ing.
-        urlTemplate: `${siteUrl()}/#booking`,
+        urlTemplate: `${siteUrl()}/book`,
         actionPlatform: [
           "http://schema.org/DesktopWebPlatform",
           "http://schema.org/MobileWebPlatform",

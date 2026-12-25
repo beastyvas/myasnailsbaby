@@ -77,8 +77,10 @@ eq("nobody who said STOP", due([visit()], new Set(["+17025550134"])).length, 0);
 const href = textFromMya({ name: "Ana Lopez", phone: "+17025550134" });
 ok("opens a text to them", href.startsWith("sms:+17025550134?&body=Hey%20Ana"));
 
-const form = read("pages/index.js");
-ok("one box covers both kinds of text, and says so", !form.includes("marketingOk") && /plus marketing texts when I&apos;m due/.test(form));
+const form = read("pages/book.js");
+ok("marketing texts have their own box, and it says it's optional", /name="marketing"[^>]*\/>\s*<span>Optional: [^<]*automated marketing texts/.test(form));
+ok("nobody has to tick it to book", !/name="marketing"[^>]*required/.test(form));
+ok("only ticking it counts as a yes", form.includes('marketing_ok: form.get("marketing") ? "yes" : "no"'));
 
 // ── "Text all": who the site may text for her ──
 const bulk = (o) => due([visit({ marketing_ok: null, ...o })])[0].canBulk;

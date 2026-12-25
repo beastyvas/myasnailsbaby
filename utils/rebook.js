@@ -18,7 +18,7 @@ const firstOf = (name) => cleanName(name).split(" ")[0];
  * list Mya texts from her own phone. Hand-added appointments count, so nobody
  * who is already coming back gets asked to.
  *
- * `consented`: ticked the box at booking that names these texts. Only they get
+ * `consented`: ticked the marketing-texts box at booking. Only they get
  * the automatic nudge.
  * `canBulk`: may be texted from the site when Mya presses the button.
  */

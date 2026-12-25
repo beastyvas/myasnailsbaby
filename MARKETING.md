@@ -73,7 +73,7 @@ and mismatches quietly cost you ranking.
 | Address | Through Oct 20, 2026: `2080 E. Flamingo Rd., Las Vegas, NV 89119`<br>**From Oct 21, 2026:** `178 N Pecos Rd., Henderson, NV 89074`<br>No suite number anywhere public — leave address line 2 empty. Clients get the suite in their confirmation and reminder texts. |
 | Phone | `(702) 981-8428` |
 | Website | `https://www.myasnailsbaby.com` |
-| Booking link | `https://www.myasnailsbaby.com/#booking` |
+| Booking link | `https://www.myasnailsbaby.com/book` |
 | Menu / services link | `https://www.myasnailsbaby.com/services` |
 
 > **Moving day (Oct 21):** the website switches to the Pecos address on its
@@ -382,17 +382,11 @@ You don't need to think about any of this — noted so you know it exists.
   too.
 - Sitemap and robots at `/sitemap.xml` and `/robots.txt`.
 - Link previews (`/api/og`) so the site looks right when shared in a DM.
-- **The website gallery is off, by Mya's choice.** Her Gallery tab still
-  works and the photos stay visible to her — they just don't show publicly, so
-  a visitor has to go to Instagram to see her work. One consequence worth
-  knowing: *"Myas nails baby photos"* is one of the searches Google itself
-  suggests for her name, and there's currently nothing on the site to answer
-  it. It's a one-line change to turn back on
-  (`PUBLIC_GALLERY_ENABLED` in `utils/features.js`) and anything she's
-  uploaded meanwhile appears straight away.
-- Because of that, **the Business Profile photos in section 1 matter more, not
-  less.** They're now the only place her work is visible outside Instagram,
-  and listings with fresh photos get meaningfully more clicks.
+- **The website gallery is back on** (December 2026, at Mya's request). The
+  homepage shows the newest three photos from the Gallery tab in her
+  dashboard, so uploading a new set there changes the homepage straight away.
+- **The Business Profile photos in section 1 still matter most.** They're what
+  people see in Google itself, and listings with fresh photos get meaningfully more clicks.
 
 ---
 

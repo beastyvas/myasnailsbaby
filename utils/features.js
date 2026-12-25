@@ -8,8 +8,8 @@
 /**
  * The automatic rebooking nudge, a few weeks after a visit.
  *
- * ON. Reaches clients whose booking agreed to it (bookings.marketing_ok; the
- * text-message box names these since December 2026), and only while STOP
+ * ON. Reaches clients who ticked the optional marketing-texts box when they
+ * booked (bookings.marketing_ok), and only while STOP
  * replies can be honored. Earlier clients are in the "due for a fill" list on
  * the dashboard. Mya can turn this off in Settings.
  */
@@ -57,20 +57,10 @@ export const EXTRA_TEXTS_ENABLED = false;
 export const CLIENT_CANCEL_ENABLED = false;
 
 /**
- * Mya's portfolio on the public homepage.
+ * Mya's photos on the public homepage: the newest three from the Gallery tab
+ * in her dashboard.
  *
- * OFF. She doesn't want it, and it's her work and her site.
- *
- * Worth recording what this costs so the decision can be revisited with the
- * facts rather than re-argued from memory: "Myas nails baby photos" is one of
- * the searches Google itself suggests for her name, and with this off the
- * answer is nowhere on the site — a visitor has to leave for Instagram to see
- * any of her sets. Her nail photos were also the only image content the site
- * had for image search.
- *
- * The Gallery tab in her dashboard is untouched. She can keep uploading, and
- * those photos stay visible to her; they just don't render publicly. So
- * flipping this to `true` brings the section back with whatever she's posted
- * in the meantime already in it.
+ * ON. She had it off for a while, then asked for it back in the December 2026
+ * redesign. `false` hides the section and skips the query.
  */
-export const PUBLIC_GALLERY_ENABLED = false;
+export const PUBLIC_GALLERY_ENABLED = true;

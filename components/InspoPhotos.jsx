@@ -80,8 +80,9 @@ export function InspoStrip({ paths, size = "md", label = "Inspo" }) {
  *   hydration.
  * @param {string[]} props.paths      storage paths already attached
  * @param {(paths: string[]) => void} props.onChange
+ * @param {boolean} [props.big]  the large tap target on /book, with no label row
  */
-export function InspoUploader({ bookingId, paths, onChange, label = "Inspo photos", hint }) {
+export function InspoUploader({ bookingId, paths, onChange, label = "Inspo photos", hint, big = false }) {
   const saved = Array.isArray(paths) ? paths.filter(Boolean) : [];
   const fileRef = useRef(null);
   // Stable across server and client, unlike anything derived from the uuid.
@@ -176,12 +177,12 @@ export function InspoUploader({ bookingId, paths, onChange, label = "Inspo photo
 
   return (
     <div>
-      <div className="flex items-baseline justify-between mb-1.5">
+      {!big && <div className="flex items-baseline justify-between mb-1.5">
         <label className="text-xs font-semibold text-stone-500 uppercase tracking-wider">{label}</label>
         <span className="text-xs text-stone-400">
           {total}/{MAX_PHOTOS}
         </span>
-      </div>
+      </div>}
 
       {hint && <p className="text-xs text-stone-500 mb-2">{hint}</p>}
 
@@ -239,10 +240,27 @@ export function InspoUploader({ bookingId, paths, onChange, label = "Inspo photo
         multiple
         onChange={handleFiles}
         disabled={room === 0 || busy}
-        className="hidden"
+        className={big ? "peer sr-only" : "hidden"}
         id={inputId}
       />
-      <label
+      {big ? (
+        <label
+          htmlFor={inputId}
+          className={`flex w-full items-center gap-4 rounded-[14px] border border-dashed border-maroon bg-tint p-4 peer-focus-visible:ring-2 peer-focus-visible:ring-maroon ${
+            room === 0 || busy ? "opacity-60" : "cursor-pointer hover:bg-[#fbe6e8]"
+          }`}
+        >
+          <svg className="h-7 w-7 flex-none text-maroon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M12 5v14m-7-7h14" />
+          </svg>
+          <span>
+            <span className="block text-[17px] leading-[22px] font-semibold">
+              {busy ? "Adding…" : room === 0 ? `${MAX_PHOTOS} photos added` : total ? "Add another" : "Add inspo photos"}
+            </span>
+            <span className="block text-[15px] leading-5 text-muted">{total ? `${total} of ${MAX_PHOTOS}` : "Optional"}</span>
+          </span>
+        </label>
+      ) : <label
         htmlFor={inputId}
         className={`inline-block border px-4 py-2 text-sm transition ${
           room === 0 || busy
@@ -251,7 +269,7 @@ export function InspoUploader({ bookingId, paths, onChange, label = "Inspo photo
         }`}
       >
         {busy ? "Adding…" : room === 0 ? `${MAX_PHOTOS} photos added` : "+ Add inspo photo"}
-      </label>
+      </label>}
     </div>
   );
 }

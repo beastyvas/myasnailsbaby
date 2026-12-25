@@ -28,7 +28,7 @@ ok(/Reschedule instead/.test(page), "and offers rescheduling as the alternative"
 // We've now been wrong both ways: promising a refund, then promising a credit
 // Mya never agreed to. Neither may reappear in anything a client reads.
 const clientFacing = [
-  "pages/index.js", "pages/services.jsx", "pages/terms.jsx",
+  "pages/index.js", "pages/book.js", "pages/services.jsx", "pages/terms.jsx",
   "pages/api/confirm-payment.js", "utils/seo.js", "pages/cancel-appointment.js",
 ];
 const promisesRefund = /is refundable|will be refunded|refund initiated|deposit is <strong[^>]*>refundable/i;
@@ -41,7 +41,9 @@ for (const f of clientFacing) {
 
 const checkout = R("pages/api/create-checkout-session.js");
 ok(!/cancel_url:\s*`\$\{req\.headers\.origin\}\/cancel`/.test(checkout), "cancel_url no longer points at the non-existent /cancel");
-ok(/cancel_url:\s*`\$\{req\.headers\.origin\}\/#booking`/.test(checkout), "it returns them to the booking form");
+ok(/cancel_url:\s*`\$\{req\.headers\.origin\}\/book`/.test(checkout), "it returns them to the booking form");
+
+ok(!/refundable if/i.test(checkout), "the card page says the same as everywhere else: non-refundable");
 
 const dash = R("pages/dashboard.js");
 ok(dash.includes("bookingCharge("), "dashboard computes charges via bookingCharge");

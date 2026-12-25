@@ -23,6 +23,17 @@
      (Loading the old config instead would also revive `bg-myaPink`
      — #ffe4f0 — and paint every page pale pink.) */
   --font-outfit: "Outfit", ui-sans-serif, system-ui, sans-serif;
+
+  /* The homepage and /book. */
+  --font-gabarito: "Gabarito", ui-sans-serif, system-ui, sans-serif;
+  --font-figtree: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #1c1917;
+  --color-muted: #57534e;
+  --color-maroon: #9f1239;
+  --color-maroon-dark: #7f0e2e;
+  --color-blush: #f8dde1;
+  --color-tint: #fdf3f3;
+  --color-line: #e7d3d5;
 }
 
 :root {
@@ -122,6 +133,32 @@ a[href] {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ── homepage and /book ───────────────────────────────────────────────
+   Unlayered like the rules above, so it can beat their 3px corners. */
+
+.mnb {
+  font-family: var(--font-figtree);
+  color: var(--ink);
+}
+
+.mnb .field {
+  width: 100%;
+  border: 1px solid #a8898d;
+  border-radius: 14px;
+  background: #fff;
+  padding: 15px 16px;
+  font-size: 17px;
+  line-height: 24px;
+}
+.mnb .field::placeholder { color: #78716c; }
+.mnb .field:focus { outline: none; border-color: var(--maroon); box-shadow: 0 0 0 1px var(--maroon); }
+
+.mnb a:focus-visible,
+.mnb button:focus-visible {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--maroon);
+  border-radius: 14px;
 }
 
 /* ── react-calendar fallback ──────────────────────────────────────────

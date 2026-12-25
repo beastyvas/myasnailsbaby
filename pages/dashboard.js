@@ -2619,9 +2619,9 @@ export default function Dashboard() {
               <SectionHeading>Bio</SectionHeading>
               <div className="space-y-4">
                 <div>
-                  <label className={labelCls}>Booking Page Bio</label>
+                  <label className={labelCls}>Bio (not shown on the site right now)</label>
                   <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={5}
-                    placeholder="Enter the bio that appears on your booking page..."
+                    placeholder="Your bio..."
                     className={`${inputCls} resize-none`} />
                 </div>
                 <button onClick={saveBio} disabled={saving} className={btnPrimary}>
@@ -2736,13 +2736,13 @@ export default function Dashboard() {
                 <label className="flex items-center gap-3 cursor-pointer">
                   <input type="checkbox" checked={promoEnabled} onChange={(e) => setPromoEnabled(e.target.checked)}
                     className="w-4 h-4 accent-rose-800" />
-                  <span className="text-sm text-stone-700">Show promo banner on booking page</span>
+                  <span className="text-sm text-stone-700">Show promo banner on homepage</span>
                 </label>
                 <div>
                   <label className={labelCls}>Promo Message</label>
                   <input type="text" value={promoText} onChange={(e) => setPromoText(e.target.value)}
                     placeholder="e.g. 20% OFF all services this week!" className={inputCls} />
-                  <p className="text-xs text-stone-400 mt-1">Appears at the top of your booking page when enabled.</p>
+                  <p className="text-xs text-stone-400 mt-1">Appears at the bottom of your homepage when enabled.</p>
                 </div>
                 {promoEnabled && promoText && (
                   <div className="bg-rose-800 text-white p-3 text-center text-sm font-medium">
