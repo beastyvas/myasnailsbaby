@@ -17,6 +17,7 @@ import MoneyTab from "@/components/MoneyTab";
 import DueClients from "@/components/DueClients";
 import DepositCodes from "@/components/DepositCodes";
 import LinkTest from "@/components/LinkTest";
+import { galleryUrl, isSiteImage } from "@/utils/storage";
 import NumbersTab from "@/components/NumbersTab";
 import { CloseOutForm, CollectedLine, TrackingCard } from "@/components/CloseOut";
 import { buildNumbers, trackingTodos } from "@/utils/numbers";
@@ -914,8 +915,10 @@ export default function Dashboard() {
 
   async function handleDeleteImage(item) {
     if (!confirm("Delete this set?")) return;
-    const { error: deleteError } = await supabase.storage.from("gallery").remove([item.image_url]);
-    if (deleteError) { alert("Delete failed"); return; }
+    if (!isSiteImage(item.image_url)) {
+      const { error: deleteError } = await supabase.storage.from("gallery").remove([item.image_url]);
+      if (deleteError) { alert("Delete failed"); return; }
+    }
     const { error: dbError } = await supabase.from("gallery").delete().eq("id", item.id);
     if (dbError) { alert("Deleted from storage but not DB"); return; }
     setGallery((prev) => prev.filter((g) => g.id !== item.id));
@@ -2371,7 +2374,7 @@ export default function Dashboard() {
                   {gallery.map((item) => (
                     <div key={item.id} className="group relative overflow-hidden bg-stone-100 gallery-item">
                       <img
-                        src={`https://ywpyfrothdaademzkpnl.supabase.co/storage/v1/object/public/gallery/${item.image_url}`}
+                        src={galleryUrl(item.image_url)}
                         alt={item.caption}
                         className="w-full aspect-square object-cover transition-transform duration-300 group-hover:scale-105"
                       />

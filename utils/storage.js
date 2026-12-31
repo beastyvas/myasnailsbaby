@@ -31,7 +31,12 @@ export function inspoUrl(path) {
   return publicUrl(INSPO_BUCKET, path);
 }
 
+/** True for a photo that ships with the site (public/images) instead of
+ *  living in Storage. */
+export const isSiteImage = (path) => /^\/images\//.test(path ?? "");
+
 /** Mya's portfolio and profile pictures. */
 export function galleryUrl(path) {
+  if (isSiteImage(path)) return path;
   return publicUrl("gallery", path);
 }

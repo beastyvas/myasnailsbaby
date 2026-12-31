@@ -1,6 +1,6 @@
 /** The Google review ask, through the real /api/cron/engine handler. With no
  *  Textbelt key, sendSms prints instead of sending. */
-import { createRequire, register } from "node:module";
+import { register } from "node:module";
 register(new URL("./helpers/loader.mjs", import.meta.url).href);
 
 process.env.CRON_SECRET = "test";
@@ -77,7 +77,7 @@ ok("stays within three segments", msg.length <= 201, String(msg.length));
 ok("reads fine if the link is taken out", !/http|review$/.test(plainText(msg)) && /help me so much 🤍 ?\n/.test(plainText(msg)), plainText(msg));
 ok("a raw Google link would be removed", !stripLinks("x https://g.page/r/abc/review", { keepOwn: true }).includes("g.page"));
 
-const [r] = await createRequire(import.meta.url)("../next.config.js").redirects();
-ok("/review goes to her Google form", r.source === "/review" && r.destination === "https://g.page/r/CXG5wRVdfT4zEBM/review" && r.permanent === false);
+const { redirect: r } = (await import("../pages/review.js")).getServerSideProps();
+ok("/review goes to her Google form", r.destination === "https://g.page/r/CXG5wRVdfT4zEBM/review" && r.permanent === false);
 
 done();

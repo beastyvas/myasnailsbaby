@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { galleryUrl } from "@/utils/storage";
+import { galleryUrl, isSiteImage } from "@/utils/storage";
 
 /**
  * Mya's latest sets, on the homepage.
@@ -12,13 +12,17 @@ import { galleryUrl } from "@/utils/storage";
  * fetching in a useEffect would have put the whole portfolio behind JavaScript,
  * which is close to invisible for image search and slower for everyone else.
  *
- * `items` is [{ image_url, caption }], newest first. With an odd number the
- * first photo is double width on a phone, so the grid has no gap.
+ * `items` is [{ image_url, caption }], newest first. Six show, and a button
+ * opens the rest. With an odd number the first photo is double width on a
+ * phone, so the grid has no gap.
  */
+const FIRST = 6;
 const isSupabaseUrl = (url) => /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\//.test(url);
 
 export default function NailGallery({ items = [], children }) {
   const [selected, setSelected] = useState(null);
+  const [open, setOpen] = useState(false);
+  const shown = open ? items : items.slice(0, FIRST);
 
   // Escape closes the lightbox. The old version could only be dismissed by
   // clicking, which left keyboard users trapped in it.
@@ -50,13 +54,13 @@ export default function NailGallery({ items = [], children }) {
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-          {items.map((item, i) => (
+          {shown.map((item, i) => (
             <button
               key={item.image_url}
               type="button"
               onClick={() => setSelected(item)}
               className={`group relative block aspect-square w-full cursor-pointer overflow-hidden rounded-[20px] ${
-                i === 0 && items.length % 2 ? "col-span-2 sm:col-span-1" : ""
+                i === 0 && shown.length % 2 ? "col-span-2 sm:col-span-1" : ""
               }`}
               aria-label={`View larger: ${altFor(item)}`}
             >
@@ -70,13 +74,20 @@ export default function NailGallery({ items = [], children }) {
                 loading="lazy"
                 // A pasted-in URL from another host isn't on the allow-list
                 // in next.config.js; show it as-is rather than erroring.
-                unoptimized={!isSupabaseUrl(galleryUrl(item.image_url))}
+                unoptimized={!isSiteImage(item.image_url) && !isSupabaseUrl(galleryUrl(item.image_url))}
                 sizes={i === 0 ? "(min-width: 640px) 330px, 100vw" : "(min-width: 640px) 330px, 50vw"}
                 className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
               />
             </button>
           ))}
         </div>
+
+        {items.length > shown.length && (
+          <button type="button" onClick={() => setOpen(true)}
+            className="mt-4 flex h-14 w-full cursor-pointer items-center justify-center rounded-[14px] border border-maroon text-[18px] font-semibold text-maroon hover:bg-tint sm:mx-auto sm:mt-6 sm:max-w-[320px]">
+            Show more
+          </button>
+        )}
       </div>
 
       {selected && (

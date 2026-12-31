@@ -42,7 +42,7 @@ export async function getServerSideProps() {
     );
     const [photos, settings] = await Promise.all([
       PUBLIC_GALLERY_ENABLED
-        ? admin.from("gallery").select("image_url, caption").order("created_at", { ascending: false }).limit(3)
+        ? admin.from("gallery").select("image_url, caption").order("created_at", { ascending: false }).limit(18)
         : { data: [] },
       admin.from("settings").select("bio, profile_picture_url, promo_text, promo_enabled").single(),
     ]);
@@ -183,7 +183,7 @@ export default function Home({ gallery = [], portrait = null, bio = "", promo = 
         </div>
       </section>
 
-      {/* The newest three from the Gallery tab in her dashboard. */}
+      {/* The newest from the Gallery tab in her dashboard. */}
       {PUBLIC_GALLERY_ENABLED && <NailGallery items={gallery}>
         <InstagramLink from="gallery" className={textLink}>See more on Instagram</InstagramLink>
       </NailGallery>}
