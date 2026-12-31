@@ -181,6 +181,7 @@ export default function Home({ gallery = [], portrait = null, bio = "", promo = 
             <Star className="text-maroon" />
             {GOOGLE_RATING} from {GOOGLE_REVIEW_COUNT} Google reviews
           </a>
+          <Link href="/services" className="flex h-12 items-center justify-center rounded-[14px] border border-maroon px-6 text-[16px] font-semibold text-maroon hover:bg-tint">Services &amp; prices</Link>
         </div>
       </section>
 
