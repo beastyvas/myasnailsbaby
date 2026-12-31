@@ -154,6 +154,7 @@ export default function SuccessPage() {
               <p>More than 5 minutes late is a $10 fee, and your service may be shortened.</p>
               <p>Repairs are free within 5 days, then $10 per nail.</p>
               <p>Please come alone. Only clients getting a service can be in the studio.</p>
+              <p><Link href="/policies" className={textLink}>See all policies</Link></p>
             </div>
           </section>
 

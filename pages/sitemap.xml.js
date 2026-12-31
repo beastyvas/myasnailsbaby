@@ -13,6 +13,7 @@ const PAGES = [
   // The studio moved to Henderson on 2026-10-21; this is the page for
   // "nail tech henderson" and friends.
   { path: "/henderson", changefreq: "monthly", priority: "0.8" },
+  { path: "/policies", changefreq: "monthly", priority: "0.5" },
   { path: "/privacy", changefreq: "yearly", priority: "0.3" },
   { path: "/terms", changefreq: "yearly", priority: "0.3" },
 ];

@@ -28,7 +28,7 @@ ok(/Reschedule instead/.test(page), "and offers rescheduling as the alternative"
 // We've now been wrong both ways: promising a refund, then promising a credit
 // Mya never agreed to. Neither may reappear in anything a client reads.
 const clientFacing = [
-  "pages/index.js", "pages/book.js", "pages/services.jsx", "pages/terms.jsx",
+  "pages/index.js", "pages/book.js", "pages/services.jsx", "pages/terms.jsx", "pages/policies.jsx",
   "pages/api/confirm-payment.js", "utils/seo.js", "pages/cancel-appointment.js", "pages/success.js",
 ];
 const promisesRefund = /is refundable|will be refunded|refund initiated|deposit is <strong[^>]*>refundable/i;
@@ -38,6 +38,13 @@ for (const f of clientFacing) {
   ok(!promisesRefund.test(src), `${f}: promises no refund`);
   ok(!promisesCredit.test(src), `${f}: promises no credit`);
 }
+
+// The plain-words page and the legal one have to say the same thing.
+for (const [what, re] of Object.entries({
+  "48 hours": /48 hours/, "2 moves": /2 times per booking/, "up to 50% late cancel": /up to 50%/, "50% no-show": /50% of (the|your) remaining/,
+  "5 minute grace": /5.minute grace/, "$10 late": /\$10 late fee/, "15 minutes": /15 minutes/, "5 day repairs": /within 5 days/, "$10 a nail": /\$10 per nail/, "50% squeeze-in": /squeeze-ins?[^.<]*50%/i,
+})) for (const f of ["pages/policies.jsx", "pages/terms.jsx"]) ok(re.test(R(f)), `${f}: ${what}`);
+ok(idx.includes('href="/policies"'), "homepage links to every policy");
 
 const checkout = R("pages/api/create-checkout-session.js");
 ok(!/cancel_url:\s*`\$\{req\.headers\.origin\}\/cancel`/.test(checkout), "cancel_url no longer points at the non-existent /cancel");

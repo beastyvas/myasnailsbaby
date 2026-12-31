@@ -79,7 +79,7 @@ const PRICES = [
 const POLICIES = [
   "Your $20 deposit is non-refundable and goes toward your service.",
   "Book at least 24 hours ahead.",
-  "Reschedule online up to 48 hours before. To cancel, message me at least 48 hours before.",
+  <><Link href="/reschedule" className="font-semibold text-maroon underline underline-offset-2">Reschedule online</Link> up to 48 hours before. To cancel, message me at least 48 hours before.</>,
   "More than 5 minutes late is a $10 fee, and your service may be shortened or moved.",
   "Skip lotion and oil, don’t soak your nails for 2 hours before, and leave your cuticles and old product alone.",
 ];
@@ -230,7 +230,8 @@ export default function Home({ gallery = [], portrait = null, bio = "", promo = 
       <section id="policies" className="px-5 py-14 sm:py-20">
         <div className="mx-auto max-w-[600px] space-y-6">
           <h2 className={h2}>Policies</h2>
-          {POLICIES.map((line) => <p key={line} className="text-[19px] leading-7">{line}</p>)}
+          {POLICIES.map((line, i) => <p key={i} className="text-[19px] leading-7">{line}</p>)}
+          <Link href="/policies" className="inline-block text-[18px] leading-[44px] font-semibold text-maroon underline underline-offset-2">See all policies</Link>
         </div>
       </section>
 
@@ -276,6 +277,7 @@ export default function Home({ gallery = [], portrait = null, bio = "", promo = 
           {CLIENT_CANCEL_ENABLED && (
             <Link href="/cancel-appointment" className="hover:text-ink">Cancel</Link>
           )}
+          <Link href="/policies" className="hover:text-ink">Policies</Link>
           <Link href="/terms" className="hover:text-ink">Terms</Link>
           <Link href="/privacy" className="hover:text-ink">Privacy</Link>
           {/* A crawlable link to the Henderson page: what the homepage links

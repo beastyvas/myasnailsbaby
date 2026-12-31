@@ -18,6 +18,7 @@ const PUBLIC_PAGES = [
   "pages/index.js",
   "pages/services.jsx",
   "pages/privacy.jsx",
+  "pages/policies.jsx",
   "pages/terms.jsx",
   "pages/henderson.jsx",
 ];

@@ -57,6 +57,7 @@ export default function Site({ heading, intro, link = ["/book", "Book"], childre
       <footer className="flex flex-wrap items-center justify-center gap-x-6 px-5 pb-8 text-[15px] leading-[44px] text-muted">
         <Link href="/services" className="hover:text-ink">Services</Link>
         <Link href="/reschedule" className="hover:text-ink">Reschedule</Link>
+        <Link href="/policies" className="hover:text-ink">Policies</Link>
         <Link href="/terms" className="hover:text-ink">Terms</Link>
         <Link href="/privacy" className="hover:text-ink">Privacy</Link>
       </footer>

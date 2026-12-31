@@ -109,6 +109,7 @@ export default function Services({ today = "" }) {
             <p>A {deposit} deposit holds your spot. It’s non-refundable and comes off the total. You pay the rest at your appointment.</p>
             <p><Link href="/reschedule" className={textLink}>Reschedule online</Link> up to 48 hours before. To cancel, message me <InstagramLink from="services" /> at least 48 hours before.</p>
             <p>More than 5 minutes late is a $10 fee, and your service may be shortened or moved.</p>
+            <p><Link href="/policies" className={textLink}>See all policies</Link></p>
           </div>
         </section>
 
