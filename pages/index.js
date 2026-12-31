@@ -78,7 +78,7 @@ const PRICES = [
 const POLICIES = [
   "Your $20 deposit is non-refundable and goes toward your service.",
   "Book at least 24 hours ahead.",
-  "Reschedule online any time. To cancel, message me at least 48 hours before.",
+  "Reschedule online up to 48 hours before. To cancel, message me at least 48 hours before.",
   "More than 5 minutes late is a $10 fee, and your service may be shortened or moved.",
   "Skip lotion and oil, don’t soak your nails for 2 hours before, and leave your cuticles and old product alone.",
 ];
