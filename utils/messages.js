@@ -97,7 +97,7 @@ export function rebookNudge({ name }) {
   );
 }
 
-/** Mya pressing "Text all" on the due list. They could be 4 weeks out or 20,
+/** Mya texting people from the due list. They could be 4 weeks out or 20,
  *  so it doesn't say how long it's been. */
 export function dueForSet({ name }) {
   return (

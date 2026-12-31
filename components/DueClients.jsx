@@ -13,6 +13,7 @@ export default function DueClients() {
   const [asking, setAsking] = useState(null);
   const [error, setError] = useState("");
   const [stopReady, setStopReady] = useState(false);
+  const [skipping, setSkipping] = useState(null); // names open: the bookingIds she unchecked
   const [progress, setProgress] = useState(null); // { done, total }
   const [sending, setSending] = useState(null); // the one being texted
   const [result, setResult] = useState("");
@@ -28,6 +29,7 @@ export default function DueClients() {
 
   if (!clients?.length && !result) return null;
   const bulk = clients.filter((c) => c.canBulk && !c.maybeActive);
+  const picked = bulk.filter((c) => !skipping?.has(c.bookingId));
   const byHand = clients.filter((c) => !c.canBulk).length;
   const shown = showAll ? clients : clients.slice(0, 5);
 
@@ -55,13 +57,20 @@ export default function DueClients() {
     setSending(null);
   }
 
-  async function textAll() {
-    if (progress || sending) return;
-    const n = bulk.length;
-    if (!confirm(`Text ${n} ${n === 1 ? "client" : "clients"} now? It sends from the site, not your phone:\n\n${dueForSet({ name: bulk[0].name })}`)) return;
+  function toggle(id) {
+    setSkipping((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  async function textPicked() {
+    if (progress || sending || !picked.length) return;
+    const n = picked.length;
     setError("");
     setResult("");
-    const ids = bulk.map((c) => c.bookingId);
+    const ids = picked.map((c) => c.bookingId);
     let sent = 0, failed = 0;
     setProgress({ done: 0, total: n });
     try {
@@ -84,6 +93,7 @@ export default function DueClients() {
       setError(`Stopped early. ${e.message || "Check your connection and try again."} Nobody gets it twice if you press it again.`);
     }
     setProgress(null);
+    setSkipping(null);
     setResult(`Texted ${sent} ${sent === 1 ? "client" : "clients"}.${failed ? ` ${failed} didn't go through and ${failed === 1 ? "is" : "are"} still on the list.` : ""}`);
   }
 
@@ -112,11 +122,38 @@ export default function DueClients() {
         They have nothing booked. Texts send from the site, not your phone.{byHand > 0 &&
           ` ${byHand} haven't agreed to marketing texts, so message them on Instagram: tap DM, then paste. The message is already copied.`}
       </p>
-      {bulk.length > 0 && (
-        <button onClick={textAll} disabled={!!progress || !!sending || !stopReady}
+      {bulk.length > 0 && !skipping && (
+        <button onClick={() => { setResult(""); setSkipping(new Set()); }} disabled={!!sending || !stopReady}
           className="mt-4 w-full sm:w-auto px-6 py-3 bg-rose-800 hover:bg-rose-900 text-white text-sm font-semibold disabled:opacity-50">
-          {progress ? `Texting ${progress.done} of ${progress.total}…` : `Text all ${bulk.length}`}
+          See the {bulk.length} you can text
         </button>
+      )}
+      {bulk.length > 0 && skipping && (
+        <div className="mt-4 border border-stone-300 p-4">
+          <h3 className="text-base font-bold text-stone-900">Who gets the text</h3>
+          <p className="text-sm text-stone-600 mt-1">Uncheck anyone you want to skip. Nothing sends until you press the button at the bottom.</p>
+          <ul className="mt-3 max-h-[50vh] overflow-y-auto divide-y divide-stone-100 border-y border-stone-200">
+            {bulk.map((c) => (
+              <li key={c.bookingId}>
+                <label className="flex min-h-12 cursor-pointer items-center gap-3 py-2">
+                  <input type="checkbox" checked={!skipping.has(c.bookingId)} onChange={() => toggle(c.bookingId)} disabled={!!progress}
+                    className="h-5 w-5 flex-shrink-0 accent-rose-800" />
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-stone-900">{c.name}</span>
+                  <span className="flex-shrink-0 pr-2 text-sm text-stone-500">{Math.floor(c.daysSince / 7)} weeks ago</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-sm font-semibold text-stone-900">What it says</p>
+          <p className="mt-1 whitespace-pre-line break-words bg-stone-50 p-3 text-sm text-stone-700">{dueForSet({ name: (picked[0] || bulk[0]).name })}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button onClick={textPicked} disabled={!!progress || !!sending || !stopReady || !picked.length}
+              className="flex-1 sm:flex-none px-6 py-3 bg-rose-800 hover:bg-rose-900 text-white text-sm font-semibold disabled:opacity-50">
+              {progress ? `Texting ${progress.done} of ${progress.total}…` : `Text ${picked.length} ${picked.length === 1 ? "client" : "clients"}`}
+            </button>
+            <button onClick={() => setSkipping(null)} disabled={!!progress} className="px-4 py-3 text-sm font-medium text-stone-600 underline disabled:opacity-50">Cancel</button>
+          </div>
+        </div>
       )}
       {bulk.length > 0 && !stopReady && (
         <p className="text-sm text-red-700 mt-2">Paused: STOP replies aren&rsquo;t set up yet. Let Nick know.</p>
