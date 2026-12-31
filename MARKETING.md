@@ -121,27 +121,14 @@ a listing can carry both names where the booking form shouldn't.
 
 ---
 
-## 2. Reviews — automatic, but currently NOT SENDING
+## 2. Reviews — automatic
 
 Reviews are the number one thing deciding where you land in that map box, and
 the number one thing deciding whether someone picks you once they see it.
 Section 0 shows a slot on her own name being held with 36 of them.
 
-> **Two things are broken right now, and they cancel each other out.**
->
-> 1. **The texts aren't going out.** The Textbelt key stopped being
->    recognised, so every automatic message — reminders included — is
->    currently dead. Until that's replaced, nobody is being asked.
-> 2. **There's nowhere to leave one.** The review text says *"search Mya's
->    Nails Baby Las Vegas on Google and tap Reviews"* — and with no Business
->    Profile, there is nothing to tap.
->
-> Fixing either alone achieves nothing. Section 1 creates somewhere for
-> reviews to land; a working SMS key is what starts asking for them. Do both.
-
-**How the asking works once it's on.** A couple of hours after every
-appointment ends, the client gets a thank-you text that asks for a Google
-review and tells them exactly how to find you. That timing is deliberate —
+**How the asking works.** A couple of hours after a client's first visit, they
+get a thank-you text that asks for a Google review and links straight to it. That timing is deliberate —
 it's while they're still looking at their hands and loving them.
 
 It's a couple of hours rather than exactly two because the scheduler that runs
@@ -152,8 +139,8 @@ out overnight either; anything due between 9pm and 8am waits for the morning.
 You don't need to do anything for this to work. Switch it off any time under
 Settings → Automatic Texts.
 
-There's no link in it on purpose: link-free texts don't get filtered by
-carriers, and it works before your profile even has a short link.
+The text links to myasnailsbaby.com/review, which opens your Google review
+form. Share that same link anywhere.
 
 **What you can add on top:** once the profile is live, Business Profile has an
 "Ask for reviews" button that gives you a short link. Send that personally to

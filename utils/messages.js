@@ -25,6 +25,7 @@ export const BRAND = "Mya's Nails Baby";
 export const IG = "@myasnailsbaby";
 const BOOKING_URL = "https://www.myasnailsbaby.com";
 const RESCHEDULE_URL = "https://www.myasnailsbaby.com/reschedule";
+const REVIEW_URL = "https://www.myasnailsbaby.com/review";
 /** Matches the check in pages/api/reschedule-booking.js. */
 const RESCHEDULE_CUTOFF_HOURS = 48;
 
@@ -72,14 +73,14 @@ export function reminderDayOf({ name, date, startTime }) {
   );
 }
 
-/** 2–4 hours after the appointment ends, while they still love their nails.
- *  Names the exact search string because there's no link to tap. */
+/** A couple of hours after a first visit. /review forwards to Mya's Google
+ *  review form: texts may only link to her own site (see utils/sms.js). Reads
+ *  fine without the link too, in case Textbelt ever refuses it. */
 export function reviewRequest({ name }) {
   return (
-    `Thank you for coming in today, ${firstName(name)}! 🤍 I loved doing your nails.\n` +
-    `If you have 30 seconds, a Google review helps me more than you know — just search ` +
-    `"${BRAND} Las Vegas" on Google and tap Reviews.\n` +
-    `See you next time! — Mya`
+    `Hi ${firstName(name)}! It's Mya 💅 Thanks for coming in! ` +
+    `If you have a sec, a Google review would help me so much 🤍 ${REVIEW_URL}\n` +
+    `(Reply STOP if you'd rather not get these.)`
   );
 }
 

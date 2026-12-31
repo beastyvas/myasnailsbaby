@@ -103,7 +103,7 @@ fails precisely when you need it.
 | --- | --- | --- |
 | 24h reminder | 6–26h before the appointment | always on |
 | Day-of reminder | 0–6h before | always on |
-| Review request | 2–24h after it ends | Settings toggle |
+| Review request | 2–24h after a first visit ends | Settings toggle |
 | Rebooking nudge | at the fill interval, default 3 weeks | Settings toggle |
 | Abandoned checkout | 30 min after an unpaid checkout | always on |
 

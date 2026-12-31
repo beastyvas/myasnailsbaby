@@ -79,7 +79,8 @@ export default function PrivacyPolicy({ today = "" }) {
                 <ul className="list-disc space-y-1 pl-5">
                   <li><strong>Transactional:</strong> Booking confirmations, reminders, cancellation and rescheduling notifications</li>
                   <li><strong>Service Updates:</strong> Changes to appointment times, policy updates</li>
-                  <li><strong>Promotional:</strong> If you agreed to them, a note when you are due for your next set. These are the only messages affected by an opt-out — reply STOP and they stop, while confirmations and reminders for appointments you booked keep coming.</li>
+                  <li><strong>Feedback:</strong> After your first visit, one text asking for a review. If you have replied STOP, we do not send it.</li>
+                  <li><strong>Promotional:</strong> If you agreed to them, a note when you are due for your next set. Reply STOP and they stop, while confirmations and reminders for appointments you booked keep coming.</li>
                 </ul>
               </div>
               <div>
@@ -92,7 +93,7 @@ export default function PrivacyPolicy({ today = "" }) {
               </div>
               <div>
                 <h3 className="font-semibold text-ink mb-1">4.5 Opting Out</h3>
-                <p>You can opt out of promotional messages at any time by replying STOP to any message, calling (702) 981-8428, or emailing myasnailsbaby@gmail.com. Opting out is honored immediately and permanently. Appointment confirmations, reminders, and cancellation notices for appointments you booked are transactional and continue to be sent. For help, reply HELP to any message.</p>
+                <p>You can opt out of promotional and feedback messages at any time by replying STOP to any message, calling (702) 981-8428, or emailing myasnailsbaby@gmail.com. Opting out is honored immediately and permanently. Appointment confirmations, reminders, and cancellation notices for appointments you booked are transactional and continue to be sent. For help, reply HELP to any message.</p>
               </div>
             </div>
           </section>

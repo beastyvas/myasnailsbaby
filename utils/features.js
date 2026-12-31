@@ -16,11 +16,12 @@
 export const REBOOK_NUDGE_ENABLED = true;
 
 /**
- * The review ask a couple of hours after a visit.
+ * The review ask a couple of hours after a client's first visit.
  *
- * OFF until Mya's Google review link is in.
+ * ON. Once per client, and never to anyone who replied STOP. Mya can turn
+ * this off in Settings.
  */
-export const REVIEW_ASK_ENABLED = false;
+export const REVIEW_ASK_ENABLED = true;
 
 /**
  * The reactivation campaign: a discount texted to clients who drifted away.

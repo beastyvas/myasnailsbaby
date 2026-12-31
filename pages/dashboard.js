@@ -2643,7 +2643,7 @@ export default function Dashboard() {
                 confirmation and a reminder the day before — those always send.
               </p>
               <div className="space-y-4">
-                {/* Review ask: hidden while extra texts are off, same as the
+                {/* Review ask: hidden while its switch is off, same as the
                     rebooking nudge below. */}
                 {REVIEW_ASK_ENABLED && (
                 <label className="flex items-start gap-3 cursor-pointer">
@@ -2652,8 +2652,10 @@ export default function Dashboard() {
                     className="w-4 h-4 accent-rose-800 mt-0.5" />
                   <span className="text-sm text-stone-700 leading-relaxed">
                     <strong className="text-stone-900">Ask for a Google review</strong> a couple of hours after
-                    they leave. Reviews are the biggest thing deciding whether you show up when someone
-                    searches &ldquo;nails near me&rdquo;.
+                    their first visit. The text links straight to your review page.
+                    {autoStatus?.ok && !autoStatus.stopReady && (
+                      <span className="block mt-1 text-red-700">Paused: STOP replies aren&rsquo;t set up yet. Let Nick know.</span>
+                    )}
                   </span>
                 </label>
                 )}

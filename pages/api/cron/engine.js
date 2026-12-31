@@ -6,6 +6,7 @@ import { hoursSince, hoursUntil, todayVegas, vegasParts } from "@/utils/time";
 import * as M from "@/utils/messages";
 import { canRemind } from "@/utils/reminders";
 import { clientsDue } from "@/utils/rebook";
+import { isFirstVisit } from "@/utils/firstVisit";
 import {
   dueFor24hReminder,
   dueForDayOf,
@@ -31,7 +32,7 @@ const LOOKBACK_DAYS = 120;
  *
  *   · 24h reminder        — appointments 6–26h out
  *   · day-of reminder     — appointments 0–6h out         (EXTRA_TEXTS_ENABLED)
- *   · review request      — 2–24h after the appointment ended (REVIEW_ASK_ENABLED)
+ *   · review request      — 2–24h after a first visit ended (REVIEW_ASK_ENABLED)
  *   · rebooking nudge     — at the fill interval, clients who opted in (REBOOK_NUDGE_ENABLED)
  *   · checkout recovery   — 30 min after a checkout was started and dropped (EXTRA_TEXTS_ENABLED)
  *
@@ -76,7 +77,7 @@ export default async function handler(req, res) {
   const [{ data: bookings, error }, { data: settings }, { data: optOuts, error: optOutErr }] = await Promise.all([
     supabase
       .from("bookings")
-      .select("id, name, phone, service, date, start_time, end_time, paid, confirmed, refunded, no_show, session_id, created_at, marketing_ok, referral, deposit_waived")
+      .select("id, name, phone, service, date, start_time, end_time, paid, confirmed, refunded, no_show, session_id, created_at, marketing_ok, referral, returning, deposit_waived")
       .gte("date", since),
     supabase
       .from("settings")
@@ -170,22 +171,35 @@ export default async function handler(req, res) {
   }
 
   // ── just finished: the review ask ─────────────────────────────────────
-  // Reviews are the single biggest lever on where the studio ranks in
-  // Google's map pack, and the two hours after someone leaves loving their
-  // nails is the moment they'll actually do it. No link on purpose: the ask
-  // tells them what to search, which works before the Business Profile has
-  // a short link and doesn't trip Textbelt's link filter.
-  if (REVIEW_ASK_ENABLED && reviewsOn) {
-    for (const b of live) {
-      if (b.no_show) continue;
-      const sinceEnd = hoursSince(b.date, b.end_time || b.start_time, now);
-      if (!dueForReview(sinceEnd)) continue;
+  // First visits only, so regulars aren't asked every time. Like the nudge
+  // below, it needs a readable opt-out list and a way for STOP to reach us.
+  if (REVIEW_ASK_ENABLED && reviewsOn && !optOutErr && stopRepliesReady()) {
+    const justLeft = live.filter(
+      (b) =>
+        !b.no_show &&
+        normalizePhone(b.phone) &&
+        !optedOut.has(normalizePhone(b.phone)) &&
+        dueForReview(hoursSince(b.date, b.end_time || b.start_time, now))
+    );
 
-      await sendOnce(
-        b,
-        "review_request",
-        M.reviewRequest({ name: b.name })
-      );
+    if (justLeft.length > 0) {
+      // Further back than LOOKBACK_DAYS, or someone returning after five
+      // months would look new. Phones are stored in several formats, all
+      // ending in the same four digits; isFirstVisit compares them in full.
+      const { data: history, error: historyErr } = await supabase
+        .from("bookings")
+        .select("id, phone, date, start_time, confirmed, refunded, no_show, session_id")
+        .or(justLeft.map((b) => `phone.ilike.%${normalizePhone(b.phone).slice(-4)}`).join(","))
+        .lte("date", today);
+
+      if (historyErr) {
+        console.error("Engine: couldn't check for earlier visits:", historyErr.message);
+      } else {
+        for (const b of justLeft) {
+          if (!isFirstVisit(b, history || [])) continue;
+          await sendOnce(b, "review_request", M.reviewRequest({ name: b.name }), { listenForReplies: true });
+        }
+      }
     }
   }
 

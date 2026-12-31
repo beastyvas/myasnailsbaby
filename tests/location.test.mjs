@@ -23,7 +23,7 @@ ok(M.updatedByMya({ name: "Ana", date: "2026-10-25", startTime: "10:00" }).inclu
 
 ok(F.EXTRA_TEXTS_ENABLED === false, "day-of and checkout texts are off");
 ok(F.GROWTH_ENABLED === false, "reactivation campaign is off");
-ok(F.REVIEW_ASK_ENABLED === false, "review ask is off until there is a link");
+ok(F.REVIEW_ASK_ENABLED === true, "review ask is on");
 
 {
   const m = M.updatedByMya({ name: "Ana Lopez", date: "2026-10-22", startTime: "14:00", service: "Gel-X", length: "Medium", artLevel: "Level 2", soakoff: "foreign", pedicure: "yes", pedicureType: "Gel pedicure", pediFrench: true });

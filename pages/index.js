@@ -96,6 +96,14 @@ const h2 = "font-gabarito text-[34px] leading-[38px] font-semibold tracking-[-0.
 const cta = "flex h-14 w-full items-center justify-center rounded-[14px] bg-maroon text-[18px] font-semibold text-white hover:bg-maroon-dark";
 const textLink = "py-2 text-[16px] leading-7 font-semibold text-maroon underline underline-offset-2";
 
+function Star({ className = "" }) {
+  return (
+    <svg className={`h-5 w-5 ${className}`} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="m12 2 3 6.6 7 .8-5.2 4.8 1.4 7-6.2-3.5-6.2 3.5 1.4-7L2 9.4l7-.8z" />
+    </svg>
+  );
+}
+
 function InstagramLink({ from, className, children }) {
   return (
     <a href={CONTACT.instagram} onClick={() => trackEvent("instagram_click", { location: from })}
@@ -169,9 +177,7 @@ export default function Home({ gallery = [], portrait = null, bio = "", promo = 
           <Link href="/book" className={cta}>Book an appointment</Link>
           <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer"
             className="flex items-center gap-2 py-2 text-[16px] font-medium hover:text-maroon">
-            <svg className="h-5 w-5 text-maroon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="m12 2 3 6.6 7 .8-5.2 4.8 1.4 7-6.2-3.5-6.2 3.5 1.4-7L2 9.4l7-.8z" />
-            </svg>
+            <Star className="text-maroon" />
             {GOOGLE_RATING} from {GOOGLE_REVIEW_COUNT} Google reviews
           </a>
         </div>
@@ -198,17 +204,22 @@ export default function Home({ gallery = [], portrait = null, bio = "", promo = 
         </div>
       </section>
 
-      <section id="reviews" className="bg-blush px-5 py-10 sm:py-14">
-        <div className="mx-auto max-w-[640px]">
-          <div className="mb-4 flex items-end justify-between gap-4">
+      {/* Swiped sideways on a phone, so six reviews take the height of one. */}
+      <section id="reviews" className="bg-blush py-10 sm:px-5 sm:py-20">
+        <div className="mx-auto max-w-[1000px]">
+          <div className="mb-4 flex items-end justify-between gap-4 px-5 sm:mb-6 sm:px-0">
             <h2 className={h2}>Reviews</h2>
             <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className={textLink}>See all on Google</a>
           </div>
-          <div className="space-y-4">
+          <div tabIndex={0} role="region" aria-label="Google reviews"
+            className="flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-3">
             {REVIEWS.map(({ name, quote }) => (
-              <figure key={name}>
-                <blockquote className="text-[16px] leading-[23px] font-medium sm:text-[18px] sm:leading-[25px]">“{quote}”</blockquote>
-                <figcaption className="text-[15px] leading-[22px] text-muted">{name}</figcaption>
+              <figure key={name} className="flex w-[290px] flex-none snap-start flex-col rounded-[20px] bg-white p-5 sm:w-auto">
+                <div role="img" aria-label="5 out of 5 stars" className="mb-3 flex gap-0.5 text-maroon">
+                  {[1, 2, 3, 4, 5].map((n) => <Star key={n} />)}
+                </div>
+                <blockquote className="grow text-[16px] leading-[24px]">{quote}</blockquote>
+                <figcaption className="pt-3 text-[16px] leading-[22px] font-semibold">{name}</figcaption>
               </figure>
             ))}
           </div>

@@ -8,6 +8,11 @@ const nextConfig = {
       { protocol: 'https', hostname: '*.supabase.co', pathname: '/storage/v1/object/public/**' },
     ],
   },
+  async redirects() {
+    // Mya's Google review form. The review text links here because texts may
+    // only link to her own site.
+    return [{ source: '/review', destination: 'https://g.page/r/CXG5wRVdfT4zEBM/review', permanent: false }];
+  },
   async headers() {
     // Never in search results. Sent as a header as well as the page's meta
     // tag, so it holds even for a response that isn't the rendered page
