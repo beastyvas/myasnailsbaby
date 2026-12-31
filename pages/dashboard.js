@@ -17,8 +17,9 @@ import MoneyTab from "@/components/MoneyTab";
 import DueClients from "@/components/DueClients";
 import DepositCodes from "@/components/DepositCodes";
 import LinkTest from "@/components/LinkTest";
-import { galleryUrl, isSiteImage } from "@/utils/storage";
-import { GALLERY_LEVELS } from "@/utils/galleryLevels";
+import { galleryUrl } from "@/utils/storage";
+import { deleteGalleryPhoto, photoPath, removePhotoFile, saveGalleryPhoto, uploadPhoto } from "@/utils/galleryPhoto";
+import { GALLERY_SHOWN } from "@/utils/galleryLevels";
 import NumbersTab from "@/components/NumbersTab";
 import { CloseOutForm, CollectedLine, TrackingCard } from "@/components/CloseOut";
 import { buildNumbers, trackingTodos } from "@/utils/numbers";
@@ -27,6 +28,9 @@ import { buildNumbers, trackingTodos } from "@/utils/numbers";
 const RECENT_DAYS = 14;
 
 const Calendar = dynamic(() => import("react-calendar"), { ssr: false });
+
+// Loaded when she opens a photo; most visits never do.
+const PhotoEditor = dynamic(() => import("@/components/PhotoEditor"), { ssr: false });
 
 const inputCls = "w-full px-4 py-3 border border-stone-300 focus:border-stone-900 focus:outline-none focus:ring-0 transition text-stone-900 placeholder-stone-400 bg-white text-sm";
 const selectCls = "w-full px-4 py-3 border border-stone-300 focus:border-stone-900 focus:outline-none focus:ring-0 transition text-stone-900 bg-white text-sm";
@@ -514,9 +518,9 @@ function ClientNotes({ phone, initialNotes, currentLabel, onSave, saving }) {
 export default function Dashboard() {
   const [ready, setReady] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
-  const [preview, setPreview] = useState(null);
-  const [caption, setCaption] = useState("");
-  const [level, setLevel] = useState("");
+  // What the photo editor is open on: { file } to add, { item } to change,
+  // plus `profile` when it's her profile picture.
+  const [editingPhoto, setEditingPhoto] = useState(null);
   const [gallery, setGallery] = useState([]);
   const [availability, setAvailability] = useState([]);
   const [selectedDate, setSelectedDate] = useState(null);
@@ -533,8 +537,6 @@ export default function Dashboard() {
   const [bio, setBio] = useState("");
   const [saving, setSaving] = useState(false);
   const [profilePic, setProfilePic] = useState(null);
-  const [profilePicPreview, setProfilePicPreview] = useState(null);
-  const [uploadingProfilePic, setUploadingProfilePic] = useState(false);
   const [promoText, setPromoText] = useState("");
   const [promoEnabled, setPromoEnabled] = useState(false);
   const [savingPromo, setSavingPromo] = useState(false);
@@ -649,7 +651,7 @@ export default function Dashboard() {
     }
     if (!error && data) {
       setBio(data.bio || "");
-      setProfilePicPreview(data.profile_picture_url || null);
+      setProfilePic(data.profile_picture_url || null);
       setPromoText(data.promo_text || "");
       setPromoEnabled(data.promo_enabled || false);
       setReactivationPercent(String(data.reactivation_percent ?? DEFAULT_PERCENT));
@@ -869,49 +871,16 @@ export default function Dashboard() {
     return `${formatTime(startTime)} – ${formatTime(endTime)}`;
   }
 
-  function handleFileChange(e) {
+  const pickPhoto = (e, extra) => {
     const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onloadend = () => setPreview(reader.result);
-    reader.readAsDataURL(file);
-  }
+    e.target.value = ""; // so picking the same photo twice still opens it
+    if (file) setEditingPhoto({ file, ...extra });
+  };
 
-  function dataURLtoFile(dataUrl, filename) {
-    const arr = dataUrl.split(",");
-    const mime = arr[0].match(/:(.*?);/)[1];
-    const bstr = atob(arr[1]);
-    let n = bstr.length;
-    const u8arr = new Uint8Array(n);
-    while (n--) u8arr[n] = bstr.charCodeAt(n);
-    return new File([u8arr], filename, { type: mime });
-  }
-
-  async function handleUpload() {
-    if (!preview || !caption) { alert("Please choose a photo and describe the set."); return; }
-    const file = dataURLtoFile(preview, `${caption}.png`);
-    // The caption goes on screen; a slug of it goes in the path. Interpolating
-    // the raw text meant a description containing "/" silently created a
-    // nested folder, and one containing "#" or "?" produced a URL that
-    // wouldn't load at all.
-    const slug = caption.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "set";
-    const filePath = `nails/${slug}-${Date.now()}.png`;
-    const { error: uploadError } = await supabase.storage.from("gallery").upload(filePath, file);
-    if (uploadError) { alert("Upload failed"); console.error(uploadError.message); return; }
-    const { error: insertError } = await supabase.from("gallery").insert({ image_url: filePath, caption, level: level || null });
-    if (insertError) { alert("Upload succeeded but caption save failed"); return; }
-    alert("Uploaded successfully!");
-    setPreview(null);
-    setCaption("");
-    setLevel("");
-    fetchGallery();
-  }
-
-  async function handleLevelChange(item, value) {
-    const { error } = await supabase.from("gallery").update({ level: value || null }).eq("id", item.id);
-    if (error) { alert("That level didn't save. Please try again."); return; }
-    setGallery((prev) => prev.map((g) => (g.id === item.id ? { ...g, level: value || null } : g)));
-  }
+  const saveGallery = async (values) => {
+    await saveGalleryPhoto(supabase, { item: editingPhoto.item, ...values });
+    await fetchGallery();
+  };
 
   const handleAddSlot = async (e) => {
     e.preventDefault();
@@ -922,16 +891,10 @@ export default function Dashboard() {
     else { setNewSlot({ start: "", end: "" }); fetchAvailability(); }
   };
 
-  async function handleDeleteImage(item) {
-    if (!confirm("Delete this set?")) return;
-    if (!isSiteImage(item.image_url)) {
-      const { error: deleteError } = await supabase.storage.from("gallery").remove([item.image_url]);
-      if (deleteError) { alert("Delete failed"); return; }
-    }
-    const { error: dbError } = await supabase.from("gallery").delete().eq("id", item.id);
-    if (dbError) { alert("Deleted from storage but not DB"); return; }
-    setGallery((prev) => prev.filter((g) => g.id !== item.id));
-  }
+  const deleteGallery = async () => {
+    await deleteGalleryPhoto(supabase, editingPhoto.item);
+    await fetchGallery();
+  };
 
   function toggleSelected(id) {
     setSelectedIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
@@ -1074,24 +1037,13 @@ export default function Dashboard() {
     if (error) { alert("Failed to save bio."); } else { alert("Bio updated!"); }
   };
 
-  const handleProfilePicChange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    setProfilePic(file);
-    const reader = new FileReader();
-    reader.onloadend = () => setProfilePicPreview(reader.result);
-    reader.readAsDataURL(file);
-  };
-
-  const uploadProfilePicture = async () => {
-    if (!profilePic) { alert("Please select a photo first!"); return; }
-    setUploadingProfilePic(true);
-    const filePath = `profile/mya-profile-${Date.now()}.png`;
-    const { error: uploadError } = await supabase.storage.from("gallery").upload(filePath, profilePic);
-    if (uploadError) { alert("Upload failed"); setUploadingProfilePic(false); return; }
-    const { error: updateError } = await supabase.from("settings").update({ profile_picture_url: filePath }).eq("id", "c5d1931e-8603-4f6e-ac4e-e6cf6bd839a9");
-    setUploadingProfilePic(false);
-    if (updateError) { alert("Upload succeeded but save failed"); } else { alert("Profile picture updated!"); setProfilePic(null); fetchBio(); }
+  const saveProfilePicture = async ({ blob }) => {
+    if (!blob) return;
+    const path = await uploadPhoto(supabase, photoPath("profile", "mya"), blob);
+    const { error } = await supabase.from("settings").update({ profile_picture_url: path }).eq("id", "c5d1931e-8603-4f6e-ac4e-e6cf6bd839a9").select("id").single();
+    if (error) { await removePhotoFile(supabase, path); throw error; }
+    await removePhotoFile(supabase, profilePic);
+    setProfilePic(path);
   };
 
   const savePromoSettings = async () => {
@@ -1410,14 +1362,29 @@ export default function Dashboard() {
         </div>
       )}
 
+      {editingPhoto && (
+        <PhotoEditor
+          title={editingPhoto.profile ? "Profile picture" : editingPhoto.item ? "Edit photo" : "Add a photo"}
+          file={editingPhoto.file}
+          src={galleryUrl(editingPhoto.profile ? profilePic : editingPhoto.item?.image_url)}
+          details={!editingPhoto.profile}
+          caption={editingPhoto.item?.caption ?? ""}
+          level={editingPhoto.item?.level ?? ""}
+          onSave={editingPhoto.profile ? saveProfilePicture : saveGallery}
+          onDelete={editingPhoto.item ? deleteGallery : undefined}
+          onClose={() => setEditingPhoto(null)}
+          {...{ inputCls, labelCls, btnPrimary, btnSecondary }}
+        />
+      )}
+
       {/* Header */}
       <header className="bg-white border-b border-stone-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-stone-900 flex items-center justify-center overflow-hidden flex-shrink-0">
-              {profilePicPreview ? (
+              {profilePic ? (
                 <img
-                  src={`https://ywpyfrothdaademzkpnl.supabase.co/storage/v1/object/public/gallery/${profilePicPreview}`}
+                  src={galleryUrl(profilePic)}
                   alt="Mya" className="w-full h-full object-cover"
                 />
               ) : (
@@ -2333,88 +2300,28 @@ export default function Dashboard() {
           : <p className="text-sm text-stone-500">Loading…</p>)}
 
         {activeTab === "gallery" && (
-          <div className="space-y-6">
-            <div className="bg-white border border-stone-200 p-6">
-              <SectionHeading>Upload New Set</SectionHeading>
-              <div className="space-y-5">
-                <div>
-                  <label className={labelCls}>Choose Photo</label>
-                  <label className="cursor-pointer block">
-                    <div className="border-2 border-dashed border-stone-300 p-8 text-center hover:border-rose-800 hover:bg-stone-50 transition-colors">
-                      {preview ? (
-                        <img src={preview} alt="Preview" className="max-h-64 object-cover mx-auto" />
-                      ) : (
-                        <div>
-                          <p className="text-sm font-medium text-stone-700">Click to upload photo</p>
-                          <p className="text-xs text-stone-400 mt-1">PNG, JPG up to 10MB</p>
-                        </div>
-                      )}
-                    </div>
-                    <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
-                  </label>
-                </div>
-                <div>
-                  <label className={labelCls}>Describe this set</label>
-                  <input type="text" value={caption} onChange={(e) => setCaption(e.target.value)}
-                    placeholder="e.g. Chrome french tips on medium almond gel-x" className={inputCls} />
-                  {/* This text is the image's alt attribute on the website —
-                      it's what Google reads to know what the photo shows, and
-                      what's read aloud to anyone using a screen reader. "Set
-                      12" tells both of them nothing. */}
-                  <p className="text-xs text-stone-400 mt-1.5">
-                    Shown under the photo on your website, and it&apos;s how Google finds your work — describe the shape, colour and style.
-                  </p>
-                </div>
-                <div>
-                  <label className={labelCls} htmlFor="new-set-level">Level</label>
-                  <select id="new-set-level" value={level} onChange={(e) => setLevel(e.target.value)} className={inputCls}>
-                    <option value="">No tag</option>
-                    {GALLERY_LEVELS.map((l) => <option key={l}>{l}</option>)}
-                  </select>
-                </div>
-                <button onClick={handleUpload} disabled={!preview || !caption} className={`w-full ${btnPrimary}`}>
-                  UPLOAD SET
+          <div className="bg-white border border-stone-200 p-4 sm:p-6">
+            <SectionHeading>Gallery</SectionHeading>
+            <label className={`${btnPrimary} flex min-h-12 w-full cursor-pointer items-center justify-center focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-rose-800`}>
+              Add a photo
+              <input type="file" accept="image/*" className="sr-only" onChange={(e) => pickPhoto(e)} />
+            </label>
+            <p className="my-4 text-sm text-stone-600">
+              Tap a photo to crop it, swap it or change its level.{gallery.length > GALLERY_SHOWN && ` Your site shows the newest ${GALLERY_SHOWN}.`}
+            </p>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
+              {gallery.map((item, i) => (
+                <button key={item.id} type="button" onClick={() => setEditingPhoto({ item })} aria-label={`Edit: ${item.caption}`}
+                  className="group text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-800">
+                  <span className="relative block aspect-[4/5] overflow-hidden bg-stone-100">
+                    <img src={galleryUrl(item.image_url)} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    {item.level && <span className="absolute right-2 top-2 rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-rose-800">{item.level}</span>}
+                    <span className="absolute bottom-2 left-2 bg-white px-3 py-1.5 text-xs font-semibold text-stone-900 group-hover:bg-stone-900 group-hover:text-white">Edit</span>
+                  </span>
+                  <span className="mt-2 line-clamp-2 text-sm text-stone-900">{item.caption}</span>
+                  {i >= GALLERY_SHOWN && <span className="block text-sm text-stone-500">Not showing on your site</span>}
                 </button>
-              </div>
-            </div>
-
-            <div className="bg-white border border-stone-200 p-6">
-              <div className="flex items-center justify-between mb-6">
-                <SectionHeading>Gallery</SectionHeading>
-                <span className="text-xs font-semibold text-stone-500 bg-stone-100 px-3 py-1">{gallery.length} sets</span>
-              </div>
-              {gallery.length === 0 ? (
-                <p className="text-stone-500 text-sm text-center py-12">No gallery items yet. Upload your first set!</p>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                  {gallery.map((item) => (
-                    <div key={item.id} className="group relative overflow-hidden bg-stone-100 gallery-item">
-                      <img
-                        src={galleryUrl(item.image_url)}
-                        alt={item.caption}
-                        className="w-full aspect-square object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                      <div className="absolute inset-0 bg-stone-900/0 group-hover:bg-stone-900/50 transition-colors duration-300 flex items-center justify-center">
-                        <button
-                          onClick={() => handleDeleteImage(item)}
-                          className="opacity-0 group-hover:opacity-100 transition-opacity bg-white text-red-700 text-xs font-semibold px-4 py-2 hover:bg-red-600 hover:text-white transition-colors"
-                        >
-                          DELETE
-                        </button>
-                      </div>
-                      <div className="p-3 border-t border-stone-200">
-                        <p className="text-xs font-medium text-stone-900 truncate">{item.caption}</p>
-                        <p className="text-xs text-stone-400 mt-0.5">{new Date(item.created_at).toLocaleDateString()}</p>
-                        <select aria-label={`Level for ${item.caption}`} value={item.level || ""}
-                          onChange={(e) => handleLevelChange(item, e.target.value)} className={`${inputCls} mt-2`}>
-                          <option value="">No tag</option>
-                          {GALLERY_LEVELS.map((l) => <option key={l}>{l}</option>)}
-                        </select>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+              ))}
             </div>
           </div>
         )}
@@ -2608,32 +2515,14 @@ export default function Dashboard() {
             {/* Profile Picture */}
             <div className="bg-white border border-stone-200 p-6">
               <SectionHeading>Profile Picture</SectionHeading>
-              <div className="flex items-start gap-6">
-                <div className="w-20 h-20 bg-stone-200 flex-shrink-0 overflow-hidden">
-                  {profilePicPreview ? (
-                    <img
-                      src={profilePicPreview.startsWith("http") ? profilePicPreview : `https://ywpyfrothdaademzkpnl.supabase.co/storage/v1/object/public/gallery/${profilePicPreview}`}
-                      alt="Profile" className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-stone-900 flex items-center justify-center">
-                      <span className="text-white text-2xl font-bold" style={{ fontFamily: "Georgia, serif" }}>M</span>
-                    </div>
-                  )}
-                </div>
-                <div className="flex-1">
-                  <label className="cursor-pointer block">
-                    <div className="border-2 border-dashed border-stone-300 p-4 text-center hover:border-rose-800 hover:bg-stone-50 transition-colors">
-                      <p className="text-sm font-medium text-stone-700">Click to upload new photo</p>
-                      <p className="text-xs text-stone-400 mt-1">PNG, JPG up to 5MB</p>
-                    </div>
-                    <input type="file" accept="image/*" onChange={handleProfilePicChange} className="hidden" />
+              <div className="flex items-center gap-5">
+                {profilePic && <img src={galleryUrl(profilePic)} alt="Your profile picture" className="aspect-[4/5] w-24 flex-shrink-0 bg-stone-200 object-cover object-top" />}
+                <div className="flex-1 space-y-3">
+                  {profilePic && <button type="button" onClick={() => setEditingPhoto({ profile: true })} className={`${btnSecondary} min-h-11 w-full`}>Crop</button>}
+                  <label className={`${btnSecondary} flex min-h-11 cursor-pointer items-center justify-center focus-within:outline-2 focus-within:outline-rose-800`}>
+                    New photo
+                    <input type="file" accept="image/*" className="sr-only" onChange={(e) => pickPhoto(e, { profile: true })} />
                   </label>
-                  {profilePic && (
-                    <button onClick={uploadProfilePicture} disabled={uploadingProfilePic} className={`mt-3 w-full ${btnPrimary}`}>
-                      {uploadingProfilePic ? "Uploading..." : "SAVE PROFILE PICTURE"}
-                    </button>
-                  )}
                 </div>
               </div>
             </div>
@@ -2803,13 +2692,6 @@ export default function Dashboard() {
         .booking-card:hover {
           box-shadow: 0 4px 16px rgba(0,0,0,0.06);
         }
-        .gallery-item {
-          transition: box-shadow 0.2s ease;
-        }
-        .gallery-item:hover {
-          box-shadow: 0 8px 24px rgba(0,0,0,0.12);
-        }
-
         .calendar-container .react-calendar {
           border: none !important;
           font-family: inherit;

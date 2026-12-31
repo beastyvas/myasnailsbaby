@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { GALLERY_SHOWN } from "@/utils/galleryLevels";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import Image from "next/image";
@@ -42,7 +43,7 @@ export async function getServerSideProps() {
     );
     const [photos, settings] = await Promise.all([
       PUBLIC_GALLERY_ENABLED
-        ? admin.from("gallery").select("image_url, caption, level").order("created_at", { ascending: false }).limit(18)
+        ? admin.from("gallery").select("image_url, caption, level").order("created_at", { ascending: false }).limit(GALLERY_SHOWN)
         : { data: [] },
       admin.from("settings").select("bio, profile_picture_url, promo_text, promo_enabled").single(),
     ]);
