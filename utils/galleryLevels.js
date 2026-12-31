@@ -3,4 +3,4 @@
 export const GALLERY_LEVELS = ["Level 1", "Level 2", "Level 3", "Level 4", "French"];
 
 /** How many photos the homepage carousel shows, newest first. */
-export const GALLERY_SHOWN = 18;
+export const GALLERY_SHOWN = 24;
