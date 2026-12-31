@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import useEmblaCarousel from "embla-carousel-react";
+import AutoScroll from "embla-carousel-auto-scroll";
 import { galleryUrl, isSiteImage } from "@/utils/storage";
 
 /**
@@ -13,23 +15,25 @@ import { galleryUrl, isSiteImage } from "@/utils/storage";
  * which is close to invisible for image search and slower for everyone else.
  *
  * `items` is [{ image_url, caption }], newest first. They sit in one strip
- * that drifts sideways and loops. It's a real scroll area, so a swipe works,
- * and it holds still while someone is touching, hovering or tabbing through it.
+ * that drifts sideways and loops, and holds still while someone is swiping,
+ * hovering or tabbing through it. Embla runs both the drift and the swipe: a
+ * script that moves a native scroll area fights the phone's own momentum.
  */
-const SPEED = 40; // pixels a second
-const HOLD = 2500; // how long it waits after a swipe or an arrow
+const SPEED = 0.7; // pixels a frame, about 40 a second
+const WAIT = 1500; // before it drifts again after a swipe or an arrow
 
 const isSupabaseUrl = (url) => /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\//.test(url);
 
 export default function NailGallery({ items = [], children }) {
   const [selected, setSelected] = useState(null);
   const [playing, setPlaying] = useState(true);
-  const strip = useRef(null);
-  const holdUntil = useRef(0);
-  const hovering = useRef(false);
-  // A second copy follows the first so the loop has no visible seam.
   const loops = items.length > 5;
-  const slides = loops ? [...items, ...items] : items;
+  const [strip, embla] = useEmblaCarousel({ loop: loops, dragFree: true, align: "start" }, [
+    AutoScroll({ speed: SPEED, startDelay: WAIT, playOnInit: false, stopOnFocusIn: false }),
+  ]);
+  // Anything here that's true keeps the strip still.
+  const still = useRef({ offscreen: true });
+  const hold = useRef(() => {});
 
   // Escape closes the lightbox. The old version could only be dismissed by
   // clicking, which left keyboard users trapped in it.
@@ -47,54 +51,42 @@ export default function NailGallery({ items = [], children }) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(false);
   }, []);
 
-  /** The width of one full set of photos: where the second copy starts. */
-  const setWidth = () => {
-    const el = strip.current;
-    const second = el?.children[items.length];
-    return second ? second.offsetLeft - el.children[0].offsetLeft : 0;
-  };
-
   useEffect(() => {
-    const el = strip.current;
-    if (!el || !loops || !playing || selected) return;
-    let frame, last, x = null;
-    let visible = true;
-    const watcher = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
-    watcher.observe(el);
-
-    const step = (now) => {
-      frame = requestAnimationFrame(step);
-      const elapsed = Math.min(now - (last ?? now), 100);
-      last = now;
-      if (!visible || hovering.current || now < holdUntil.current) {
-        x = null;
-        return;
-      }
-      const width = setWidth();
-      if (width < el.clientWidth) return;
-      // Browsers round scrollLeft, so the exact position is kept here.
-      x = (x ?? el.scrollLeft) + (SPEED * elapsed) / 1000;
-      if (x >= width) x -= width;
-      el.scrollLeft = x;
+    if (!embla || !loops) return;
+    const auto = embla.plugins().autoScroll;
+    const set = (reason, on) => {
+      still.current[reason] = on;
+      if (Object.values(still.current).some(Boolean)) auto.stop();
+      else auto.play();
     };
-    frame = requestAnimationFrame(step);
+    hold.current = set;
+
+    const root = embla.rootNode();
+    const watcher = new IntersectionObserver(([entry]) => set("offscreen", !entry.isIntersecting));
+    watcher.observe(root);
+    const moving = () => set("moving", true);
+    const settled = () => set("moving", false);
+    // A fast swipe can outrun lazy loading, so the first touch fetches the rest.
+    const loadAll = () => {
+      embla.off("pointerDown", loadAll);
+      root.querySelectorAll("img").forEach((img) => { img.loading = "eager"; });
+    };
+    embla.on("pointerDown", moving).on("pointerDown", loadAll).on("settle", settled).on("reInit", settled);
     return () => {
-      cancelAnimationFrame(frame);
       watcher.disconnect();
+      embla.off("pointerDown", moving).off("pointerDown", loadAll).off("settle", settled).off("reInit", settled);
+      hold.current = () => {};
     };
-  }, [loops, playing, selected, items.length]);
+  }, [embla, loops]);
 
-  const hold = (ms = HOLD) => { holdUntil.current = performance.now() + ms; };
+  useEffect(() => { hold.current("paused", !playing); }, [embla, playing]);
+  useEffect(() => { hold.current("viewing", !!selected); }, [embla, selected]);
 
   function move(direction) {
-    const el = strip.current;
-    hold();
-    const one = el.children[1] ? el.children[1].offsetLeft - el.children[0].offsetLeft : el.clientWidth;
-    // Step onto the matching photo in the other copy first, so neither end stops it.
-    const width = setWidth();
-    if (width && direction < 0 && el.scrollLeft < one) el.scrollLeft += width;
-    if (width && direction > 0 && el.scrollLeft >= width) el.scrollLeft -= width;
-    el.scrollBy({ left: direction * one, behavior: "smooth" });
+    if (!embla) return;
+    hold.current("moving", true);
+    if (direction < 0) embla.scrollPrev();
+    else embla.scrollNext();
   }
 
   if (!items.length) return null;
@@ -118,36 +110,30 @@ export default function NailGallery({ items = [], children }) {
 
       <div
         ref={strip}
-        className="relative flex gap-3 overflow-x-auto px-5 [scrollbar-width:none] sm:gap-4 [&::-webkit-scrollbar]:hidden"
-        onPointerEnter={(e) => { if (e.pointerType === "mouse") hovering.current = true; }}
-        onPointerLeave={() => { hovering.current = false; }}
-        onTouchStart={() => hold(60000)}
-        onTouchEnd={() => hold()}
-        onTouchCancel={() => hold()}
-        onWheel={() => hold()}
-        onFocus={(e) => { if (e.target.matches(":focus-visible")) hold(60000); }}
-        onBlur={() => hold()}
+        className="overflow-hidden"
+        onPointerEnter={(e) => { if (e.pointerType === "mouse") hold.current("hover", true); }}
+        onPointerLeave={() => hold.current("hover", false)}
+        onFocus={(e) => { if (e.target.matches(":focus-visible")) hold.current("focus", true); }}
+        onBlur={() => hold.current("focus", false)}
       >
-        {slides.map((item, i) => {
-          const copy = i >= items.length;
-          return (
+        <div className="flex touch-pan-y touch-pinch-zoom select-none">
+          {items.map((item) => (
             <button
-              key={`${item.image_url}-${copy}`}
+              key={item.image_url}
               type="button"
               onClick={() => setSelected(item)}
-              className="relative aspect-[4/5] w-[68vw] max-w-[320px] shrink-0 cursor-pointer overflow-hidden rounded-[24px]"
+              className="relative ml-3 aspect-[4/5] w-[68vw] max-w-[320px] shrink-0 cursor-pointer overflow-hidden rounded-[24px] sm:ml-4"
               aria-label={`View larger: ${altFor(item)}`}
-              aria-hidden={copy || undefined}
-              tabIndex={copy ? -1 : undefined}
             >
               {/* next/image so phones get a small WebP/AVIF thumbnail rather
                   than the full-size upload. The lightbox below keeps the
                   original. */}
               <Image
                 src={galleryUrl(item.image_url)}
-                alt={copy ? "" : altFor(item)}
+                alt={altFor(item)}
                 fill
                 loading="lazy"
+                draggable={false}
                 // A pasted-in URL from another host isn't on the allow-list
                 // in next.config.js; show it as-is rather than erroring.
                 unoptimized={!isSiteImage(item.image_url) && !isSupabaseUrl(galleryUrl(item.image_url))}
@@ -155,8 +141,8 @@ export default function NailGallery({ items = [], children }) {
                 className="object-cover"
               />
             </button>
-          );
-        })}
+          ))}
+        </div>
       </div>
 
       {items.length > 1 && (
@@ -165,7 +151,7 @@ export default function NailGallery({ items = [], children }) {
           {loops && (
             <RoundButton
               label={playing ? "Pause" : "Play"}
-              onClick={() => { holdUntil.current = 0; setPlaying(!playing); }}
+              onClick={() => setPlaying(!playing)}
               d={playing ? "M9 6v12M15 6v12" : "M8 5.5v13l10.5-6.5z"}
             />
           )}

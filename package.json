@@ -19,6 +19,8 @@
     "@tailwindcss/cli": "^4.1.8",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^1.2.0",
+    "embla-carousel-auto-scroll": "^8.6.0",
+    "embla-carousel-react": "^8.6.0",
     "micro": "^10.0.1",
     "next": "15.3.6",
     "raw-body": "^3.0.0",
