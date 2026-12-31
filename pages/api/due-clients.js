@@ -21,15 +21,16 @@ const MAX_BATCH = 5;
 
 /**
  * GET: who is due for a fill.
- * POST { bookingId }: Mya texted them herself. Sends nothing.
- * POST { sendTo: [bookingId, ...] }: text them from the site.
+ * POST { bookingId }: Mya messaged them herself. Sends nothing.
+ * POST { sendTo: [bookingId, ...] }: text them from the site. With `one`, Mya
+ *   picked that person herself, so it goes even if they might already be coming.
  */
 export default async function handler(req, res) {
   if (!(await isAdmin(req, res))) {
     return res.status(401).json({ error: "Please log in again." });
   }
 
-  if (req.method === "POST" && req.body?.sendTo) return sendBatch(req.body.sendTo, res);
+  if (req.method === "POST" && req.body?.sendTo) return sendBatch(req.body.sendTo, req.body.one === true, res);
 
   if (req.method === "POST") {
     const bookingId = req.body?.bookingId;
@@ -51,7 +52,7 @@ export default async function handler(req, res) {
 
 async function loadDue() {
   const [bookings, settings, optOuts, sent] = await Promise.all([
-    supabase.from("bookings").select("id, name, phone, service, date, start_time, end_time, confirmed, refunded, no_show, session_id, created_at, marketing_ok, referral"),
+    supabase.from("bookings").select("id, name, phone, instagram, service, date, start_time, end_time, confirmed, refunded, no_show, session_id, created_at, marketing_ok, referral"),
     supabase.from("settings").select("rebook_after_weeks").eq("id", SETTINGS_ID).single(),
     supabase.from("marketing_optouts").select("phone"),
     supabase.from("sms_log").select("booking_id").eq("kind", "rebook_nudge"),
@@ -74,8 +75,8 @@ async function loadDue() {
   return { clients };
 }
 
-async function sendBatch(ids, res) {
-  if (!Array.isArray(ids) || !ids.length || ids.length > MAX_BATCH) {
+async function sendBatch(ids, one, res) {
+  if (!Array.isArray(ids) || !ids.length || ids.length > (one ? 1 : MAX_BATCH)) {
     return res.status(400).json({ error: "Bad list" });
   }
   if (!stopRepliesReady()) return res.status(409).json({ error: "STOP replies aren't set up yet. Let Nick know." });
@@ -89,7 +90,7 @@ async function sendBatch(ids, res) {
   if (error) return res.status(500).json({ error });
 
   const sent = [], failed = [];
-  for (const c of clients.filter((c) => c.canBulk && !c.maybeActive && ids.includes(c.bookingId))) {
+  for (const c of clients.filter((c) => c.canBulk && (one || !c.maybeActive) && ids.includes(c.bookingId))) {
     // Claim first, like the hourly job, so a double tap can't text them twice.
     const { error: claimErr } = await supabase.from("sms_log").insert({ booking_id: c.bookingId, kind: "rebook_nudge" });
     if (claimErr) {

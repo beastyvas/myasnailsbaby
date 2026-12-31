@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { textFromMya } from "@/utils/rebook";
+import { dmLink, messageFromMya, textFromMya } from "@/utils/rebook";
 import { dueForSet } from "@/utils/messages";
 
 const BATCH = 5; // matches MAX_BATCH in pages/api/due-clients.js
 
-/** Clients due for a fill with nothing booked. "Text all" sends from the site
- *  to those it may (canBulk); "Text" opens the message on Mya's own phone. */
+/** Clients due for a fill with nothing booked. Those the site may text
+ *  (canBulk) get "Text", which sends from the site and never from Mya's phone.
+ *  The rest get "DM", from her business Instagram. */
 export default function DueClients() {
   const [clients, setClients] = useState(null);
   const [showAll, setShowAll] = useState(false);
@@ -13,6 +14,7 @@ export default function DueClients() {
   const [error, setError] = useState("");
   const [stopReady, setStopReady] = useState(false);
   const [progress, setProgress] = useState(null); // { done, total }
+  const [sending, setSending] = useState(null); // the one being texted
   const [result, setResult] = useState("");
 
   useEffect(() => {
@@ -26,12 +28,37 @@ export default function DueClients() {
 
   if (!clients?.length && !result) return null;
   const bulk = clients.filter((c) => c.canBulk && !c.maybeActive);
+  const byHand = clients.filter((c) => !c.canBulk).length;
   const shown = showAll ? clients : clients.slice(0, 5);
 
+  async function textOne(c) {
+    if (progress || sending) return;
+    if (!confirm(`Text ${c.name} now? It sends from the site, not your phone:\n\n${dueForSet({ name: c.name })}`)) return;
+    setError("");
+    setResult("");
+    setSending(c.bookingId);
+    try {
+      const res = await fetch("/api/due-clients", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sendTo: [c.bookingId], one: true }),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error);
+      if (d.failed.length) throw new Error(`The text to ${c.name} didn't go through. Try again.`);
+      setClients((list) => list.filter((x) => x.bookingId !== c.bookingId));
+      // Neither sent nor failed: they booked or replied STOP since the page loaded.
+      setResult(d.sent.length ? `Texted ${c.name}.` : `${c.name} isn't due anymore, so nothing was sent.`);
+    } catch (e) {
+      setError(e.message || "Check your connection and try again.");
+    }
+    setSending(null);
+  }
+
   async function textAll() {
-    if (progress) return;
+    if (progress || sending) return;
     const n = bulk.length;
-    if (!confirm(`Text ${n} ${n === 1 ? "client" : "clients"} now? They'll get:\n\n${dueForSet({ name: bulk[0].name })}`)) return;
+    if (!confirm(`Text ${n} ${n === 1 ? "client" : "clients"} now? It sends from the site, not your phone:\n\n${dueForSet({ name: bulk[0].name })}`)) return;
     setError("");
     setResult("");
     const ids = bulk.map((c) => c.bookingId);
@@ -82,11 +109,11 @@ export default function DueClients() {
         {clients.length} {clients.length === 1 ? "client is" : "clients are"} due for a fill
       </h2>
       <p className="text-sm text-stone-600 mt-1 leading-relaxed">
-        They have nothing booked.{clients.length > bulk.length &&
-          " Text all reaches clients who booked online since August. For the rest, tap Text and your phone opens the message, ready to send."}
+        They have nothing booked. Texts send from the site, not your phone.{byHand > 0 &&
+          ` ${byHand} haven't agreed to marketing texts, so message them on Instagram: tap DM, then paste. The message is already copied.`}
       </p>
       {bulk.length > 0 && (
-        <button onClick={textAll} disabled={!!progress || !stopReady}
+        <button onClick={textAll} disabled={!!progress || !!sending || !stopReady}
           className="mt-4 w-full sm:w-auto px-6 py-3 bg-rose-800 hover:bg-rose-900 text-white text-sm font-semibold disabled:opacity-50">
           {progress ? `Texting ${progress.done} of ${progress.total}…` : `Text all ${bulk.length}`}
         </button>
@@ -111,10 +138,21 @@ export default function DueClients() {
                 <button onClick={() => markTexted(c)} className="px-4 py-2 bg-rose-800 hover:bg-rose-900 text-white font-semibold">I sent it</button>
                 <button onClick={() => setAsking(null)} className="text-stone-600 underline py-2">Not yet</button>
               </div>
-            ) : (
-              <a href={textFromMya(c)} onClick={() => setAsking(c.bookingId)} aria-label={`Text ${c.name}`}
+            ) : c.canBulk ? (
+              <button onClick={() => textOne(c)} disabled={!!progress || !!sending || !stopReady} aria-label={`Text ${c.name}`}
+                className="px-5 py-2 border border-rose-800 text-rose-800 hover:bg-rose-50 text-sm font-semibold flex-shrink-0 disabled:opacity-50">
+                {sending === c.bookingId ? "Sending…" : "Text"}
+              </button>
+            ) : c.instagram ? (
+              <a href={dmLink(c.instagram)} target="_blank" rel="noopener noreferrer" aria-label={`DM ${c.name} on Instagram`}
+                onClick={() => { navigator.clipboard?.writeText(messageFromMya(c)).catch(() => {}); setAsking(c.bookingId); }}
                 className="px-5 py-2 border border-rose-800 text-rose-800 hover:bg-rose-50 text-sm font-semibold flex-shrink-0">
-                Text
+                DM
+              </a>
+            ) : (
+              <a href={textFromMya(c)} onClick={() => setAsking(c.bookingId)} aria-label={`Text ${c.name} from your phone`}
+                className="px-5 py-2 border border-stone-300 text-stone-700 hover:bg-stone-50 text-sm font-semibold flex-shrink-0">
+                Text from my phone
               </a>
             )}
           </li>

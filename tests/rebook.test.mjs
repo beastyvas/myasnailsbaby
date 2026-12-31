@@ -9,7 +9,7 @@ delete process.env.TEXTBELT_API_KEY;
 
 const stub = await import("./helpers/supabaseStub.mjs");
 const { default: handler } = await import("../pages/api/cron/engine.js");
-const { clientsDue, textFromMya } = await import("../utils/rebook.js");
+const { clientsDue, instagramHandle, textFromMya } = await import("../utils/rebook.js");
 import { suite } from "./helpers/harness.mjs";
 import { read } from "./helpers/repo.mjs";
 
@@ -87,6 +87,13 @@ const bulk = (o) => due([visit({ marketing_ok: null, ...o })])[0].canBulk;
 ok("booked since the policy named these texts", bulk({ created_at: "2026-08-05T10:00:00Z" }));
 ok("booked before it: hers to text", !bulk({ created_at: "2026-08-04T23:00:00Z" }));
 ok("added by hand: hers to text", !due([byHand({ date: day(-40) })])[0].canBulk);
+
+// ── the rest get a DM ──
+for (const [raw, want] of [["@ana.lopez", "ana.lopez"], [" ana_l ", "ana_l"], ["https://www.instagram.com/ana_l/?hl=en", "ana_l"], ["N/A", null], ["none", null], ["", null], [null, null], ["ana lopez", null], ["javascript:alert(1)", null]]) {
+  eq(`handle from ${JSON.stringify(raw)}`, instagramHandle(raw), want);
+}
+eq("newest usable handle wins", due([visit({ id: "v0", date: day(-60), created_at: "2026-12-01T00:00:00Z", instagram: "@old" }), visit({ instagram: "@new" })])[0].instagram, "new");
+eq("a blank one doesn't hide an older one", due([visit({ id: "v0", date: day(-60), created_at: "2026-12-01T00:00:00Z", instagram: "@old" }), visit({ instagram: "N/A" })])[0].instagram, "old");
 
 const { default: dueApi } = await import("../pages/api/due-clients.js");
 const src = read("pages/api/due-clients.js");
