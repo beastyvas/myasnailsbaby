@@ -18,6 +18,7 @@ import DueClients from "@/components/DueClients";
 import DepositCodes from "@/components/DepositCodes";
 import LinkTest from "@/components/LinkTest";
 import { galleryUrl, isSiteImage } from "@/utils/storage";
+import { GALLERY_LEVELS } from "@/utils/galleryLevels";
 import NumbersTab from "@/components/NumbersTab";
 import { CloseOutForm, CollectedLine, TrackingCard } from "@/components/CloseOut";
 import { buildNumbers, trackingTodos } from "@/utils/numbers";
@@ -515,6 +516,7 @@ export default function Dashboard() {
   const [activeTab, setActiveTab] = useState("overview");
   const [preview, setPreview] = useState(null);
   const [caption, setCaption] = useState("");
+  const [level, setLevel] = useState("");
   const [gallery, setGallery] = useState([]);
   const [availability, setAvailability] = useState([]);
   const [selectedDate, setSelectedDate] = useState(null);
@@ -896,12 +898,19 @@ export default function Dashboard() {
     const filePath = `nails/${slug}-${Date.now()}.png`;
     const { error: uploadError } = await supabase.storage.from("gallery").upload(filePath, file);
     if (uploadError) { alert("Upload failed"); console.error(uploadError.message); return; }
-    const { error: insertError } = await supabase.from("gallery").insert({ image_url: filePath, caption });
+    const { error: insertError } = await supabase.from("gallery").insert({ image_url: filePath, caption, level: level || null });
     if (insertError) { alert("Upload succeeded but caption save failed"); return; }
     alert("Uploaded successfully!");
     setPreview(null);
     setCaption("");
+    setLevel("");
     fetchGallery();
+  }
+
+  async function handleLevelChange(item, value) {
+    const { error } = await supabase.from("gallery").update({ level: value || null }).eq("id", item.id);
+    if (error) { alert("That level didn't save. Please try again."); return; }
+    setGallery((prev) => prev.map((g) => (g.id === item.id ? { ...g, level: value || null } : g)));
   }
 
   const handleAddSlot = async (e) => {
@@ -2356,6 +2365,13 @@ export default function Dashboard() {
                     Shown under the photo on your website, and it&apos;s how Google finds your work — describe the shape, colour and style.
                   </p>
                 </div>
+                <div>
+                  <label className={labelCls} htmlFor="new-set-level">Level</label>
+                  <select id="new-set-level" value={level} onChange={(e) => setLevel(e.target.value)} className={inputCls}>
+                    <option value="">No tag</option>
+                    {GALLERY_LEVELS.map((l) => <option key={l}>{l}</option>)}
+                  </select>
+                </div>
                 <button onClick={handleUpload} disabled={!preview || !caption} className={`w-full ${btnPrimary}`}>
                   UPLOAD SET
                 </button>
@@ -2389,6 +2405,11 @@ export default function Dashboard() {
                       <div className="p-3 border-t border-stone-200">
                         <p className="text-xs font-medium text-stone-900 truncate">{item.caption}</p>
                         <p className="text-xs text-stone-400 mt-0.5">{new Date(item.created_at).toLocaleDateString()}</p>
+                        <select aria-label={`Level for ${item.caption}`} value={item.level || ""}
+                          onChange={(e) => handleLevelChange(item, e.target.value)} className={`${inputCls} mt-2`}>
+                          <option value="">No tag</option>
+                          {GALLERY_LEVELS.map((l) => <option key={l}>{l}</option>)}
+                        </select>
                       </div>
                     </div>
                   ))}

@@ -14,7 +14,7 @@ import { galleryUrl, isSiteImage } from "@/utils/storage";
  * fetching in a useEffect would have put the whole portfolio behind JavaScript,
  * which is close to invisible for image search and slower for everyone else.
  *
- * `items` is [{ image_url, caption }], newest first. They sit in one strip
+ * `items` is [{ image_url, caption, level }], newest first. They sit in one strip
  * that drifts sideways and loops, and holds still while someone is swiping,
  * hovering or tabbing through it. Embla runs both the drift and the swipe: a
  * script that moves a native scroll area fights the phone's own momentum.
@@ -123,7 +123,7 @@ export default function NailGallery({ items = [], children }) {
               type="button"
               onClick={() => setSelected(item)}
               className="relative ml-3 aspect-[4/5] w-[68vw] max-w-[320px] shrink-0 cursor-pointer overflow-hidden rounded-[24px] sm:ml-4"
-              aria-label={`View larger: ${altFor(item)}`}
+              aria-label={`View larger: ${altFor(item)}${item.level ? `, ${item.level}` : ""}`}
             >
               {/* next/image so phones get a small WebP/AVIF thumbnail rather
                   than the full-size upload. The lightbox below keeps the
@@ -140,6 +140,11 @@ export default function NailGallery({ items = [], children }) {
                 sizes="(min-width: 471px) 320px, 68vw"
                 className="object-cover"
               />
+              {item.level && (
+                <span className="absolute top-3 right-3 rounded-full bg-white px-3 py-1 text-[14px] leading-5 font-semibold text-maroon">
+                  {item.level}
+                </span>
+              )}
             </button>
           ))}
         </div>

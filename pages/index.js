@@ -42,7 +42,7 @@ export async function getServerSideProps() {
     );
     const [photos, settings] = await Promise.all([
       PUBLIC_GALLERY_ENABLED
-        ? admin.from("gallery").select("image_url, caption").order("created_at", { ascending: false }).limit(18)
+        ? admin.from("gallery").select("image_url, caption, level").order("created_at", { ascending: false }).limit(18)
         : { data: [] },
       admin.from("settings").select("bio, profile_picture_url, promo_text, promo_enabled").single(),
     ]);
