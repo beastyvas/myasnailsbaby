@@ -6,6 +6,9 @@
  *  to change, so it belongs somewhere she can be shown all of it at once and
  *  where a change lands everywhere it should.
  *
+ *  Mya wrote most of the client texts herself. Keep her words as they are,
+ *  including "MyasNailsBaby" as one word.
+ *
  *  Rules that apply to all of them:
  *   · Links only to myasnailsbaby.com. That's what Textbelt approved, and
  *     utils/sms.js removes any other. If Textbelt still refuses one, the text
@@ -43,7 +46,7 @@ export function firstName(full) {
 export function bookingConfirmation({ name, date, startTime }) {
   const canMove = hoursUntil(date, startTime) > RESCHEDULE_CUTOFF_HOURS;
   return (
-    `Hey love! Your appointment with Mya is confirmed for ${prettyDate(date)} ` +
+    `Hi beautiful! Your appointment with Mya is confirmed for ${prettyDate(date)} ` +
     `at ${to12h(startTime)} 💅\n` +
     `📍 ${studioAddressFor(date, { withUnit: true })}\n` +
     (canMove ? `Reschedule online up to 48 hours before: ${RESCHEDULE_URL}\n` : "") +
@@ -56,10 +59,11 @@ export function bookingConfirmation({ name, date, startTime }) {
  *  minus the deposit line for someone Mya booked without taking one. */
 export function reminder24h({ name, date, startTime, deposit = true }) {
   return (
-    `Hi ${firstName(name)}! Reminder from ${BRAND} — your appointment is tomorrow, ` +
+    `Hi ${firstName(name)}! Reminder from MyasNailsBaby that your appointment is tomorrow, ` +
     `${prettyDate(date)} at ${to12h(startTime)}.\n` +
-    `📍 ${studioAddressFor(date, { withUnit: true })}\n` +
-    `Please arrive on time. ${deposit ? "Deposits are non-refundable and no extra guests please." : "No extra guests please."}\n` +
+    `📍 ${studioAddressFor(date, { withUnit: true })}\n\n` +
+    `Please arrive on time.\n${deposit ? "Deposits are non-refundable and no extra guests please." : "No extra guests please."}\n` +
+    `The front door to GlamourGainsStudioSuites is locked, so please text 702-981-8428 or ${IG} when you arrive!\n\n` +
     `DM ${IG} if anything changes!`
   );
 }
@@ -78,17 +82,16 @@ export function reminderDayOf({ name, date, startTime }) {
  *  fine without the link too, in case Textbelt ever refuses it. */
 export function reviewRequest({ name }) {
   return (
-    `Hi ${firstName(name)}! It's Mya 💅 Thanks for coming in! ` +
-    `If you have a sec, a Google review would help me so much 🤍 ${REVIEW_URL}\n` +
+    `Hi ${firstName(name)}! It's Mya 💅 It was so nice seeing you! ` +
+    `If you have a sec, I would appreciate if you left me a Google review!😉🤍 ${REVIEW_URL}\n` +
     `(Reply STOP if you'd rather not get these.)`
   );
 }
 
 /** At the fill interval. Promotional, so it carries the opt-out. */
-export function rebookNudge({ name, weeks }) {
+export function rebookNudge({ name }) {
   return (
-    `Hi ${firstName(name)}! It's Mya 💅 You're right about due for a fill — ` +
-    `${weeks} weeks is usually when they start growing out.\n` +
+    `Hi ${firstName(name)}! It's Mya 💅 You're right about due for a fill!\n` +
     `Want me to save you a spot? DM ${IG} or book here: ${BOOKING_URL}\n` +
     `(Reply STOP if you'd rather not get these.)`
   );
@@ -98,7 +101,7 @@ export function rebookNudge({ name, weeks }) {
  *  so it doesn't say how long it's been. */
 export function dueForSet({ name }) {
   return (
-    `Hi ${firstName(name)}! It's Mya from ${BRAND} 💅 You're due for a fresh set. ` +
+    `Hi ${firstName(name)}! It's Mya from MyasNailsBaby 💅 You're due for a fresh set. ` +
     `Grab your spot here: ${BOOKING_URL}\n` +
     `(Reply STOP if you'd rather not get these.)`
   );
@@ -137,7 +140,7 @@ export function noShowFee({ name, date, startTime, feeCents }) {
     `Hi ${firstName(name)}, this is ${BRAND}. We missed you at your ` +
     `${prettyDate(date)} appointment at ${to12h(startTime)}, so the ` +
     `${feeLabel(feeCents)} no-show fee you agreed to at booking has been charged to your card.\n` +
-    `If something came up, please DM ${IG} — I'd rather sort it out than lose you.`
+    `If something came up, please DM ${IG}.`
   );
 }
 
@@ -199,7 +202,7 @@ export function updatedByMya({
 export function optOutConfirmed() {
   return (
     `${BRAND}: You're unsubscribed from offers and won't get them again. ` +
-    `Appointment confirmations and reminders will still come through 💅`
+    `Appointment confirmations and reminders will still come through.`
   );
 }
 

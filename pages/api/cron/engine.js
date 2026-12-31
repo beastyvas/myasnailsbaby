@@ -222,7 +222,7 @@ export default async function handler(req, res) {
       await sendOnce(
         { id: c.bookingId, phone: c.phone },
         "rebook_nudge",
-        M.rebookNudge({ name: c.name, weeks: rebookWeeks }),
+        M.rebookNudge({ name: c.name }),
         // Replies must reach /api/sms-reply so a STOP is honored without Mya
         // reading it.
         { listenForReplies: true }

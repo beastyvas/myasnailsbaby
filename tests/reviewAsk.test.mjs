@@ -74,7 +74,7 @@ await none("overnight", [visit()], { now: RealDate.parse("2027-02-11T06:30:00Z")
 
 const msg = reviewRequest({ name: "Ana Lopez" });
 ok("stays within three segments", msg.length <= 201, String(msg.length));
-ok("reads fine if the link is taken out", !/http|review$/.test(plainText(msg)) && /help me so much 🤍 ?\n/.test(plainText(msg)), plainText(msg));
+ok("reads fine if the link is taken out", !/http|review$/.test(plainText(msg)) && /Google review!😉🤍 ?\n/.test(plainText(msg)), plainText(msg));
 ok("a raw Google link would be removed", !stripLinks("x https://g.page/r/abc/review", { keepOwn: true }).includes("g.page"));
 
 const { redirect: r } = (await import("../pages/review.js")).getServerSideProps();
